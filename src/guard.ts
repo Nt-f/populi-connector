@@ -8,7 +8,7 @@
 // Where the host cannot show the card but can ask the person directly
 // (MCP elicitation), the same preview is shown as a yes/no question.
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { categoryOf, isDelete, type Category } from "./categories.ts";
 import { describeRoute, showRouteFor, type Route } from "./catalog.ts";
@@ -113,12 +113,44 @@ export function diff(route: Route, params: Record<string, Json>, before: unknown
 }
 
 export class EditDesk {
+  // Proposed changes are kept as files, not only in memory: Claude Desktop
+  // may run more than one copy of the connector (one for the approval card,
+  // one for Claude), and both must see the same change. Files are private
+  // to this user and removed a day after the change is handled.
   private edits = new Map<string, PendingEdit>();
+  private folder: string;
 
-  constructor(private dataDir: string) {}
+  constructor(private dataDir: string) {
+    this.folder = join(dataDir, "pending");
+    try {
+      mkdirSync(this.folder, { recursive: true, mode: 0o700 });
+    } catch {}
+  }
+
+  private file(id: string) {
+    return join(this.folder, `${id}.json`);
+  }
+
+  private save(e: PendingEdit) {
+    this.edits.set(e.id, e);
+    try {
+      const tmp = `${this.file(e.id)}.${process.pid}.tmp`;
+      writeFileSync(tmp, JSON.stringify(e), { mode: 0o600 });
+      renameSync(tmp, this.file(e.id));
+    } catch {}
+  }
+
+  private sweep() {
+    try {
+      for (const n of readdirSync(this.folder)) {
+        const f = join(this.folder, n);
+        if (Date.now() - statSync(f).mtimeMs > 24 * 3600_000) rmSync(f, { force: true });
+      }
+    } catch {}
+  }
 
   create(e: Omit<PendingEdit, "id" | "token" | "createdAt" | "expiresAt" | "status">): PendingEdit {
-    for (const [id, x] of this.edits) if (x.expiresAt < Date.now() - TTL) this.edits.delete(id);
+    this.sweep();
     const p: PendingEdit = {
       ...e,
       id: "e" + randomBytes(4).toString("hex"),
@@ -127,33 +159,61 @@ export class EditDesk {
       expiresAt: Date.now() + TTL,
       status: "pending",
     };
-    this.edits.set(p.id, p);
+    this.save(p);
     return p;
   }
 
-  get(id: string) {
+  /** The change as it stands now, from whichever copy last touched it. */
+  get(id: string): PendingEdit | undefined {
+    if (!/^e[0-9a-f]{8}$/.test(id)) return undefined;
+    try {
+      if (existsSync(`${this.file(id)}.lock`)) {
+        const e = this.edits.get(id) ?? (JSON.parse(readFileSync(`${this.file(id)}.lock`, "utf8")) as PendingEdit);
+        return { ...e, status: e.status === "pending" ? "applying" : e.status };
+      }
+      if (existsSync(this.file(id))) {
+        const e = JSON.parse(readFileSync(this.file(id), "utf8")) as PendingEdit;
+        this.edits.set(id, e);
+        return e;
+      }
+    } catch {}
     return this.edits.get(id);
   }
 
-  /** Checks the one-time token and marks the edit as being applied. */
+  /** Checks the one-time token and marks the edit as being applied (once, across all copies). */
   claim(id: string, token: string): PendingEdit {
-    const e = this.edits.get(id);
-    if (!e) throw new Error("This change is no longer available (Claude was restarted or it was already handled). Ask Claude to propose it again.");
+    const e = this.get(id);
+    if (!e) throw new Error("This change is no longer available (it was already handled, or it's over a day old). Ask Claude to propose it again.");
     const a = Buffer.from(token ?? "");
     const b = Buffer.from(e.token);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error("This approval doesn't match the proposed change.");
     if (e.status !== "pending") throw new Error(`This change was already ${e.status}.`);
     if (Date.now() > e.expiresAt) {
       e.status = "expired";
+      this.save(e);
       throw new Error("This proposal expired (30 minutes). Ask Claude to propose it again so the preview is current.");
     }
+    // Renaming is atomic: only one copy (and one click) can win.
+    try {
+      if (existsSync(this.file(id))) renameSync(this.file(id), `${this.file(id)}.lock`);
+      else if (this.edits.get(id)?.status !== "pending") throw new Error();
+    } catch {
+      throw new Error("This change is already being handled.");
+    }
     e.status = "applying";
+    this.edits.set(id, e);
     return e;
+  }
+
+  private settle(e: PendingEdit) {
+    this.save(e);
+    rmSync(`${this.file(e.id)}.lock`, { force: true });
   }
 
   finish(e: PendingEdit, status: PendingEdit["status"], outcome: string, result?: unknown, user?: string) {
     e.status = status;
     e.outcome = outcome;
+    this.settle(e);
     this.audit({
       at: new Date().toISOString(),
       user: user || undefined,
@@ -173,18 +233,33 @@ export class EditDesk {
 
   /** Cancels every change still waiting for approval. */
   cancelAll(reason: string) {
-    for (const e of this.edits.values())
-      if (e.status === "pending") {
+    const ids = new Set(this.edits.keys());
+    try {
+      for (const n of readdirSync(this.folder)) if (n.endsWith(".json")) ids.add(n.slice(0, -5));
+    } catch {}
+    for (const id of ids) {
+      const e = this.get(id);
+      if (e?.status === "pending") {
         e.status = "cancelled";
         e.outcome = reason;
+        this.save(e);
       }
+    }
   }
 
   cancel(id: string, token: string) {
     const e = this.claim(id, token);
     e.status = "cancelled";
     e.outcome = "Cancelled by the person.";
+    this.settle(e);
     return e;
+  }
+
+  /** Puts a change back to waiting (e.g. Populi was busy and nothing was sent). */
+  release(e: PendingEdit) {
+    e.status = "pending";
+    e.outcome = undefined;
+    this.settle(e);
   }
 
   /** Every applied or attempted edit is written to a local audit log. */

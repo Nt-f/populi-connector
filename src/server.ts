@@ -19,7 +19,7 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.7";
+export const VERSION = "0.2.8";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 // The version is part of the address: hosts may cache a panel by its address,
@@ -58,7 +58,36 @@ export async function createServer(deps: Deps = {}) {
   const envKey = process.env.POPULI_API_KEY || undefined;
 
   let client: PopuliClient | null = null;
+
+  // Claude Desktop may run more than one copy of this connector (one for the
+  // setup panel, one for Claude's own calls). Settings live in a file: each
+  // copy re-reads it whenever it changed, before using or saving settings,
+  // so a save in the panel is seen everywhere at once.
+  const settingsFile = join(dir, "settings.json");
+  const stamp = () => {
+    try {
+      const st = statSync(settingsFile);
+      return `${st.mtimeMs}:${st.size}`;
+    } catch {
+      return "";
+    }
+  };
+  let settingsStamp = stamp();
+  function syncSettings() {
+    const now = stamp();
+    if (now === settingsStamp) return;
+    settings = loadSettings(dir);
+    settingsStamp = stamp();
+    knowledge.setSharedDir(settings.sharedDir);
+    client = null; // the site or key may have changed
+  }
+  function persist() {
+    saveSettings(settings, dir);
+    settingsStamp = stamp();
+  }
+
   async function getClient(): Promise<PopuliClient> {
+    syncSettings();
     if (client) return client;
     const site = envSite ? normalizeSite(envSite) : settings.site;
     if (!site) throw new PopuliError("Populi isn't set up yet. Ask Claude to open the Populi setup.", 0, "not_setup");
@@ -132,6 +161,7 @@ export async function createServer(deps: Deps = {}) {
   if (!deps.fetch && !process.env.POPULI_CONNECTOR_NO_UPDATE_CHECK) void checkForUpdate();
 
   async function state() {
+    syncSettings();
     const site = envSite ? normalizeSite(envSite) : settings.site;
     const hasKey = !!envKey || (site ? !!(await keys.load(site)) : false);
     const notes = knowledge.all();
@@ -171,7 +201,7 @@ export async function createServer(deps: Deps = {}) {
       const sandbox = typeof r.json?.sandbox === "boolean" ? r.json.sandbox : c.isSandboxKey;
       if (settings.sandbox !== sandbox) {
         settings.sandbox = sandbox;
-        saveSettings(settings, dir);
+        persist();
       }
       return {
         ok: true,
@@ -206,7 +236,7 @@ export async function createServer(deps: Deps = {}) {
         settings.keyStorage = await keys.save(other, key);
         settings.sandbox = sandboxKey;
         client = null;
-        saveSettings(settings, dir);
+        persist();
         return {
           ok: true,
           sandbox: sandboxKey,
@@ -299,6 +329,7 @@ export async function createServer(deps: Deps = {}) {
     },
     async (a) => {
       { const refused = notFromPanel(); if (refused) return refused; }
+      syncSettings();
       try {
         // 1. Check everything first; change nothing until all of it is valid.
         let site = settings.site;
@@ -345,7 +376,7 @@ export async function createServer(deps: Deps = {}) {
           settings.sharedDir = sharedDir;
           knowledge.setSharedDir(sharedDir);
         }
-        saveSettings(settings, dir);
+        persist();
         const t = siteChanged || key ? await test() : undefined;
         return text(`Saved. ${t ? t.message : ""}`, { structuredContent: { ...(await state()), test: t ?? null, saved: true } });
       } catch (e: any) {
@@ -375,7 +406,7 @@ export async function createServer(deps: Deps = {}) {
       if (settings.site) await keys.remove(settings.site);
       settings.keyStorage = undefined;
       settings.sandbox = undefined;
-      saveSettings(settings, dir);
+      persist();
       client = null;
       desk.cancelAll("The API key was removed.");
       return text("Key removed from this computer.", { structuredContent: await state() });
@@ -401,6 +432,7 @@ export async function createServer(deps: Deps = {}) {
         const r = getRoute(route);
         if (!r) return fail(`No route "${route}". Search with query instead.`);
         const notes = knowledge.recall(r.id, [r.id], 10);
+        syncSettings();
         const blocked = r.kind === "edit" ? blockedReason(r, settings) : null;
         return text(
           JSON.stringify(
@@ -563,6 +595,7 @@ export async function createServer(deps: Deps = {}) {
       const r = resolveRoute(route);
       if (!r) return fail(`Unknown route "${route}". Use populi_find_api to find it.`);
       if (r.kind !== "edit") return fail(`${r.id} only reads data; use populi_read.`);
+      syncSettings();
       const blocked = blockedReason(r, settings);
       if (blocked) return fail(blocked);
       let path: string;
@@ -679,6 +712,7 @@ export async function createServer(deps: Deps = {}) {
         return { ok: false, message: msg };
       }
       // Re-check: settings may have changed since the proposal.
+      syncSettings();
       const blocked = blockedReason(e.route, settings);
       if (blocked) {
         desk.finish(e, "cancelled", blocked, undefined, settings.userName);
@@ -698,8 +732,7 @@ export async function createServer(deps: Deps = {}) {
         return { ok: false, message: msg };
       }
       if (err instanceof PopuliError && err.status === 429) {
-        e.status = "pending";
-        e.outcome = undefined;
+        desk.release(e);
         return { ok: false, message: msg };
       }
       if (err instanceof PopuliError && err.status >= 400 && err.status < 500) knowledge.failed(e.route.id, e.params, msg);

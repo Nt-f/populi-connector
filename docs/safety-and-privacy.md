@@ -159,6 +159,11 @@ Each entry records the date and time, your name (if you gave one in setup),
 the Populi address, sandbox or live, what was done, the result, and what the
 record looked like before.
 
+Changes waiting for your approval are kept for a short while in a
+`pending` folder in the same place, so the approval card works even if
+Claude Desktop runs more than one copy of the connector. They include the
+preview you see on the card, and are deleted a day after they're handled.
+
 That means **the log contains student information**. The connector keeps
 it on your computer and doesn't upload it anywhere (though if you ask the AI
 about recent changes, it sees the summaries). Treat it with the same care as any

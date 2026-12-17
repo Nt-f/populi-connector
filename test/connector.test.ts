@@ -445,3 +445,36 @@ test("pacing follows Populi's hours (Pacific), a little under each limit", () =>
   assert.equal(at("2026-01-15T10:30:00Z"), NIGHT_INTERVAL); // 2:30 AM PST
   assert.ok(60_000 / DAY_INTERVAL < 50 && 60_000 / NIGHT_INTERVAL < 100);
 });
+
+test("two copies of the connector (panel and chat) see each other's setup", async () => {
+  const panel = await connected();
+  const chat = await setup({ ui: true, dir: panel.dir });
+  // The chat copy started before setup? Start a third copy first, then set up from the panel.
+  const early = await setup({ ui: true, dir: mkdtempSync(join(tmpdir(), "populi-conn-")) });
+  const before = await early.call("populi_read", { route: "tags.index" });
+  assert.match(early.textOf(before), /isn't set up/);
+  const p2 = await setup({ ui: true, dir: early.dir });
+  await p2.call("setup_save", { site: "demo.sandbox.populi.co", key: "sk_sandbox_test123" });
+  const after = await early.call("populi_read", { route: "people.show", ids: { person: 12 } });
+  assert.ok(!after.isError, early.textOf(after));
+  // And a change made in one copy's panel is honoured by the other.
+  await panel.call("setup_save", { edits: { notes: false } });
+  const blocked = await chat.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "x" }, summary: "Add a note" });
+  assert.match(chat.textOf(blocked), /switched off/);
+});
+
+test("a change proposed in one copy can be approved from another, once", async () => {
+  const chat = await connected();
+  const card = await setup({ ui: true, dir: chat.dir });
+  const p = await chat.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hi" }, summary: "Add a note" });
+  const id = p.structuredContent.id;
+  const st = await card.call("edit_status", { id });
+  assert.equal(st.structuredContent.status, "pending");
+  const r = await card.call("edit_apply", { id, token: st.structuredContent.approvalCode });
+  assert.ok(!r.isError, card.textOf(r));
+  const again = await chat.call("edit_apply", { id, token: p._meta["populi/token"] });
+  assert.ok(again.isError);
+  assert.equal((await chat.call("populi_change_status", { id })).isError, undefined);
+  assert.match(chat.textOf(await chat.call("populi_change_status", { id })), /applied/);
+  assert.equal(card.calls.filter((c) => c.method === "POST").length + chat.calls.filter((c) => c.method === "POST").length, 1);
+});
