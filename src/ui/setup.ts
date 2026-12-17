@@ -16,7 +16,6 @@ const css = `
 `;
 
 let app: ReturnType<typeof connect>;
-let token = "";
 let s: any = null;
 let busy = false;
 // What the person has typed but not saved yet survives re-drawing the panel.
@@ -89,14 +88,7 @@ function render() {
     flash = { kind: "info", text: "Saving…" };
     render();
     try {
-      let r: any;
-      try {
-        r = await call(app, "setup_save", { token, ...extra });
-      } catch (e: any) {
-        // The connector restarted or the panel is old: get a fresh code and try once more.
-        if (!/SETUP_TOKEN/.test(e.message) || !(await refresh())) throw e;
-        r = await call(app, "setup_save", { token, ...extra });
-      }
+      const r = await call(app, "setup_save", extra);
       s = r;
       for (const k of Object.keys(extra)) {
         if (k === "site") delete draft.site;
@@ -106,7 +98,7 @@ function render() {
       }
       flash = r.test ? { kind: r.test.ok ? "ok" : "bad", text: r.test.message } : { kind: "ok", text: okText ?? "Saved." };
     } catch (e: any) {
-      flash = { kind: "bad", text: e.message.replace(/^SETUP_TOKEN: /, "") };
+      flash = { kind: "bad", text: e.message };
     } finally {
       busy = false;
       render();
@@ -193,12 +185,7 @@ function render() {
                       }
                       confirmRemove = false;
                       try {
-                        try {
-                          s = await call(app, "setup_remove_key", { token });
-                        } catch (e: any) {
-                          if (!/SETUP_TOKEN/.test(e.message) || !(await refresh())) throw e;
-                          s = await call(app, "setup_remove_key", { token });
-                        }
+                        s = await call(app, "setup_remove_key");
                         flash = { kind: "ok", text: "Key removed from this computer." };
                       } catch (e: any) {
                         flash = { kind: "bad", text: e.message };
@@ -247,22 +234,19 @@ function render() {
 
 document.head.append(h("style", {}, BASE_CSS + css));
 render();
-/** Asks the connector for the current state and a fresh setup code. */
+/** Asks the connector for the current state (an old or reopened panel stays accurate). */
 async function refresh(): Promise<boolean> {
   try {
     const r = await call(app, "setup_state");
-    const t = r._meta?.["populi/setup-token"];
-    if (typeof t === "string") token = t;
     const { _meta, _message, ...rest } = r;
     s = rest;
-    return typeof t === "string";
+    return true;
   } catch {
     return false;
   }
 }
 
 app = connect("Populi setup", (r) => {
-  token = (r?._meta?.["populi/setup-token"] as string) ?? token;
   if (r?.structuredContent) s = r.structuredContent;
   render();
 });

@@ -66,21 +66,21 @@ async function setup(opts: { ui?: boolean; elicit?: "accept" | "decline"; dir?: 
   return { dir, client, call, textOf, ...fake };
 }
 
-type Connected = Awaited<ReturnType<typeof setup>> & { setupToken: string };
+type Connected = Awaited<ReturnType<typeof setup>> & { setupToken?: string };
 async function connected(opts?: Parameters<typeof setup>[0]): Promise<Connected> {
   if (opts && !opts.ui) {
     // Apps without the panel get no setup token: set up from a panel-capable
     // app first (same settings folder), then connect the app under test.
     const first = await connected();
     const t = await setup({ ...opts, dir: first.dir });
-    return { ...t, setupToken: first.setupToken };
+    return t;
   }
   const t = await setup(opts);
   const s = await t.call("populi_setup");
-  const token = s._meta["populi/setup-token"];
+  const token = undefined;
   const r = await t.call("setup_save", { token, site: "https://demo.sandbox.populi.co", key: "sk_sandbox_test123", userName: "Tester" });
   assert.ok(!r.isError, t.textOf(r));
-  return { ...t, setupToken: token };
+  return t;
 }
 
 test("catalog: every documented route is classified, and known mutating GETs are edits", () => {
@@ -128,16 +128,16 @@ test("before setup, reads explain how to set up", async () => {
   assert.match(t.textOf(r), /set up/i);
 });
 
-test("settings can only be changed with the setup panel's token", async () => {
+test("settings tools are panel-only; non-Populi addresses and locked areas are refused", async () => {
   const t = await setup();
-  const bad = await t.call("setup_save", { token: "guess", edits: { financial: true } });
-  assert.ok(bad.isError);
-  const s = await t.call("populi_setup");
-  assert.ok(s._meta["populi/setup-token"]);
-  assert.ok(!JSON.stringify(s.content).includes(s._meta["populi/setup-token"]));
-  const nonPopuli = await t.call("setup_save", { token: s._meta["populi/setup-token"], site: "evil.example.com" });
+  const { tools } = await t.client.listTools();
+  for (const name of ["setup_save", "setup_remove_key", "edit_apply", "edit_cancel", "edit_status", "setup_state"]) {
+    const tool: any = tools.find((x: any) => x.name === name);
+    assert.deepEqual(tool?._meta?.ui?.visibility, ["app"], name);
+  }
+  const nonPopuli = await t.call("setup_save", { site: "evil.example.com" });
   assert.ok(nonPopuli.isError);
-  const locked = await t.call("setup_save", { token: s._meta["populi/setup-token"], edits: { system: true } });
+  const locked = await t.call("setup_save", { edits: { system: true } });
   assert.equal(locked.structuredContent.categories.find((c: any) => c.id === "system").on, false);
 });
 
@@ -276,7 +276,7 @@ test("learns from a failed-then-fixed call, and recalls it", async () => {
   assert.match(t.textOf(good), /Learned for next time/);
   assert.ok(!t.textOf(good).match(/Learned[^\n]*Smith/), "values are not stored");
   const shared = mkdtempSync(join(tmpdir(), "shared-"));
-  await t.call("setup_save", { token: t.setupToken, sharedDir: shared });
+  await t.call("setup_save", { sharedDir: shared });
   await t.call("populi_read", { route: "people.index", params: { filter: { "0": { fields: [{ name: "last_name", value: "x" }] } } } });
   await t.call("populi_read", { route: "people.index", params: { filter: { "0": { fields: [{ name: "last_name", value: { type: "CONTAINS", text: "x" } }] } }, limit: 1 } });
   assert.deepEqual((await import("node:fs")).readdirSync(shared).filter((f) => f.startsWith("notes-")), [], "automatic notes stay local");
@@ -289,7 +289,7 @@ test("learns from a failed-then-fixed call, and recalls it", async () => {
 test("remember: notes are scrubbed; preferences stay local; shared notes go to the shared folder", async () => {
   const t = await connected();
   const shared = mkdtempSync(join(tmpdir(), "shared-"));
-  const r = await t.call("setup_save", { token: t.setupToken, sharedDir: shared });
+  const r = await t.call("setup_save", { sharedDir: shared });
   assert.ok(!r.isError, t.textOf(r));
   await t.call("populi_remember", { kind: "glossary", topic: "Fall 2027 term", note: "academic_term_id 812; contact reg@school.edu" });
   await t.call("populi_remember", { kind: "preference", topic: "search results", note: "Always show phone numbers" });
@@ -310,7 +310,7 @@ test("remember: notes are scrubbed; preferences stay local; shared notes go to t
 test("wrong key: a clear message", async () => {
   const t = await setup();
   const s = await t.call("populi_setup");
-  const r = await t.call("setup_save", { token: s._meta["populi/setup-token"], site: "demo.sandbox.populi.co", key: "sk_sandbox_wrong" });
+  const r = await t.call("setup_save", { site: "demo.sandbox.populi.co", key: "sk_sandbox_wrong" });
   assert.equal(r.structuredContent.test.ok, false);
   assert.match(r.structuredContent.test.message, /didn't accept the API key/);
 });
@@ -339,7 +339,7 @@ test("review C1: read routes can't be turned into writes by putting a word where
 test("review C2: a change is only applied to the Populi and key it was previewed for", async () => {
   const t = await connected();
   const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hi" }, summary: "Add a note" });
-  await t.call("setup_save", { token: t.setupToken, site: "https://other.populiweb.com", key: "sk_sandbox_test123" });
+  await t.call("setup_save", { site: "https://other.populiweb.com", key: "sk_sandbox_test123" });
   const r = await t.call("edit_apply", { id: p.structuredContent.id, token: p._meta["populi/token"] });
   assert.ok(r.isError);
   assert.ok(!t.calls.some((c) => c.method === "POST"), "nothing written");
@@ -365,7 +365,7 @@ test("review C4: a dropped connection after a write is 'uncertain', not 'not cha
 test("review C5: a rejected save changes nothing", async () => {
   const t = await connected();
   const before = (await t.call("setup_state")).structuredContent.site;
-  const r = await t.call("setup_save", { token: t.setupToken, site: "other.populiweb.com", key: "not-a-key" });
+  const r = await t.call("setup_save", { site: "other.populiweb.com", key: "not-a-key" });
   assert.ok(r.isError);
   assert.equal((await t.call("setup_state")).structuredContent.site, before);
   const read = await t.call("populi_read", { route: "people.show", ids: { person: 12 } });
@@ -382,16 +382,15 @@ test("review: Populi busy on Apply leaves the change waiting, not failed", async
   assert.equal((await t.call("edit_status", { id: p.structuredContent.id })).structuredContent.status, "pending");
 });
 
-test("setup panel recovers: a lost code is replaced from setup_state, and the message is plain", async () => {
-  const t = await setup();
-  const bad = await t.call("setup_save", { token: "old-code", userName: "X" });
-  assert.ok(bad.isError);
-  assert.match(t.textOf(bad), /expired.*open Populi setup again/);
-  const st = await t.call("setup_state");
-  const fresh = st._meta["populi/setup-token"];
-  assert.ok(fresh && !t.textOf(st).includes(fresh), "code stays out of the text");
-  const ok = await t.call("setup_save", { token: fresh, site: "demo.sandbox.populi.co", key: "sk_sandbox_test123" });
-  assert.ok(!ok.isError, t.textOf(ok));
+test("the card can fetch its approval code itself if the host didn't pass it", async () => {
+  const t = await connected();
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hi" }, summary: "Add a note" });
+  assert.ok(!t.textOf(p).includes(p._meta["populi/token"]), "code stays out of Claude's text");
+  const st = await t.call("edit_status", { id: p.structuredContent.id });
+  const r = await t.call("edit_apply", { id: p.structuredContent.id, token: st.structuredContent.approvalCode });
+  assert.ok(!r.isError, t.textOf(r));
+  const after = await t.call("edit_status", { id: p.structuredContent.id });
+  assert.equal(after.structuredContent.approvalCode, undefined, "no code once it's used");
 });
 
 test("reports: the built-in guide and report prompts are offered", async () => {

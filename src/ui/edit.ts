@@ -45,6 +45,7 @@ function render() {
         result = { kind: "info", text: "Applying…" };
         render();
         try {
+          await ensureCode();
           const r = await call(app, "edit_apply", { id: d.id, token });
           d = { ...d, ...r };
           result = { kind: "ok", text: r._message };
@@ -68,6 +69,7 @@ function render() {
       onclick: async () => {
         busy = true;
         try {
+          await ensureCode();
           const r = await call(app, "edit_cancel", { id: d.id, token });
           d = { ...d, ...r };
           result = { kind: "info", text: "Cancelled. Nothing was changed." };
@@ -137,6 +139,13 @@ function tellClaude() {
   app.updateModelContext({ content: [{ type: "text", text }] }).catch(() => {});
 }
 
+/** Gets the approval code from the connector if the host didn't hand it to the card. */
+async function ensureCode() {
+  if (token || !d?.id) return;
+  const r = await call(app, "edit_status", { id: d.id });
+  token = r.approvalCode ?? r._meta?.["populi/token"] ?? "";
+}
+
 document.head.append(h("style", {}, BASE_CSS + css));
 render();
 app = connect("Populi change approval", async (r) => {
@@ -146,7 +155,10 @@ app = connect("Populi change approval", async (r) => {
   // When a conversation is reopened, show the change's real status.
   if (d?.id) {
     try {
-      d = { ...d, ...(await call(app, "edit_status", { id: d.id })) };
+      const st = await call(app, "edit_status", { id: d.id });
+      if (!token) token = st.approvalCode ?? st._meta?.["populi/token"] ?? "";
+      const { approvalCode, _meta, ...rest } = st;
+      d = { ...d, ...rest };
     } catch {
       if (d.status === "pending") d = { ...d, status: "expired" };
     }

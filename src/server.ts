@@ -19,7 +19,7 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.2";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 const SETUP_URI = "ui://populi/setup.html";
@@ -201,21 +201,14 @@ export async function createServer(deps: Deps = {}) {
     async () => {
       const s = await state();
       const upd = s.update ? ` A newer version of the connector (${s.update.version}) is available: ${s.update.url}` : "";
-      return text(`${statusLine(s)} The setup panel is open for the person.${upd}`, { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
+      return text(`${statusLine(s)} The setup panel is open for the person.${upd}`, { structuredContent: s });
     },
   );
 
-  // Settings can only be changed by the setup panel: it receives a token in
-  // populi_setup's _meta (never shown to the model) and must send it back.
-  const setupTokens = new Map<string, number>();
-  const issueSetupToken = () => {
-    const t = randomBytes(24).toString("base64url");
-    for (const [k, exp] of setupTokens) if (exp < Date.now()) setupTokens.delete(k);
-    setupTokens.set(t, Date.now() + 4 * 3600_000);
-    return t;
-  };
-  const checkSetupToken = (t: string | undefined) => !!t && (setupTokens.get(t) ?? 0) > Date.now();
-
+  // Settings are changed only through the setup panel's own tools, which are
+  // "app-only": Claude Desktop shows them to the panel and never to Claude.
+  // (A one-time code used to sit on top of this; Claude Desktop didn't pass
+  // it through reliably, so every save failed.)
   const appOnly = (uri: string) => ({ ui: { resourceUri: uri, visibility: ["app"] as ("app" | "model")[] } });
 
   registerAppTool(
@@ -224,9 +217,7 @@ export async function createServer(deps: Deps = {}) {
     { description: "Setup panel: current state.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
     async () => {
       const s = await state();
-      // Only the panel can call this (app-only), so it may carry a fresh
-      // setup token: an open panel keeps working after the connector restarts.
-      return text(statusLine(s), { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
+      return text(statusLine(s), { structuredContent: s });
     },
   );
 
@@ -236,7 +227,7 @@ export async function createServer(deps: Deps = {}) {
     {
       description: "Setup panel: save settings.",
       inputSchema: z.object({
-        token: z.string(),
+        token: z.string().optional(),
         site: z.string().optional(),
         key: z.string().optional(),
         userName: z.string().max(80).optional(),
@@ -247,7 +238,6 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(SETUP_URI),
     },
     async (a) => {
-      if (!checkSetupToken(a.token)) return fail("SETUP_TOKEN: This setup panel has expired. Close it and ask Claude to open Populi setup again.");
       try {
         // 1. Check everything first; change nothing until all of it is valid.
         let site = settings.site;
@@ -315,9 +305,8 @@ export async function createServer(deps: Deps = {}) {
   registerAppTool(
     server,
     "setup_remove_key",
-    { description: "Setup panel: remove the saved key.", inputSchema: z.object({ token: z.string() }), _meta: appOnly(SETUP_URI) },
-    async ({ token }) => {
-      if (!checkSetupToken(token)) return fail("SETUP_TOKEN: This setup panel has expired. Close it and ask Claude to open Populi setup again.");
+    { description: "Setup panel: remove the saved key.", inputSchema: z.object({ token: z.string().optional() }), _meta: appOnly(SETUP_URI) },
+    async () => {
       if (settings.site) await keys.remove(settings.site);
       settings.keyStorage = undefined;
       settings.sandbox = undefined;
@@ -703,7 +692,10 @@ export async function createServer(deps: Deps = {}) {
     async ({ id }) => {
       const e = desk.get(id);
       if (!e) return fail("This change is no longer available.");
-      return text(e.status, { structuredContent: cardData(e) });
+      // Only the card can call this (app-only), so it can carry the approval
+      // code too, in case the host didn't pass it along with the card.
+      const code = e.status === "pending" ? e.token : undefined;
+      return text(e.status, { structuredContent: { ...cardData(e), approvalCode: code }, _meta: code ? { "populi/token": code } : undefined });
     },
   );
 
