@@ -19,7 +19,7 @@ type Call = { method: string; path: string; params: any; auth: string | null };
 
 function fakePopuli() {
   const calls: Call[] = [];
-  const person = { object: "person", id: 12, first_name: "Sarah", last_name: "Cohen", preferred_name: null, sandbox: true };
+  const person = { object: "person", id: 12, first_name: "Jordan", last_name: "Smith", preferred_name: null, sandbox: true };
   const fetchImpl = (async (input: any, init: any = {}) => {
     const url = new URL(String(input));
     const method = (init.method ?? "GET").toUpperCase();
@@ -39,6 +39,9 @@ function fakePopuli() {
     if (method === "GET" && path === "/people/12/tags/add") return json(200, { object: "tag", id: 501, name: params?.name, sandbox: true });
     if (method === "POST" && path === "/people/12/notes") {
       if (params?.note === "boom") return new Response("oops", { status: 502 });
+      if (params?.note === "busy") return json(429, { object: "error", code: 429, message: "Too many requests", sandbox: true });
+      if (params?.note === "drop")
+        return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"obj')); c.error(new Error("socket hang up")); } }), { status: 200, headers: { "content-type": "application/json" } });
       return json(200, { object: "note", id: 77, note: params?.note, sandbox: true });
     }
     if (method === "GET" && path === "/files/5/download") return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { "content-type": "application/pdf", "content-disposition": 'attachment; filename="t.pdf"' } });
@@ -47,8 +50,8 @@ function fakePopuli() {
   return { calls, fetchImpl };
 }
 
-async function setup(opts: { ui?: boolean; elicit?: "accept" | "decline" } = { ui: true }) {
-  const dir = mkdtempSync(join(tmpdir(), "populi-conn-"));
+async function setup(opts: { ui?: boolean; elicit?: "accept" | "decline"; dir?: string } = { ui: true }) {
+  const dir = opts.dir ?? mkdtempSync(join(tmpdir(), "populi-conn-"));
   const fake = fakePopuli();
   const { server } = await createServer({ dir, fetch: fake.fetchImpl, interval: 0 });
   const capabilities: any = {};
@@ -63,7 +66,15 @@ async function setup(opts: { ui?: boolean; elicit?: "accept" | "decline" } = { u
   return { dir, client, call, textOf, ...fake };
 }
 
-async function connected(opts?: Parameters<typeof setup>[0]) {
+type Connected = Awaited<ReturnType<typeof setup>> & { setupToken: string };
+async function connected(opts?: Parameters<typeof setup>[0]): Promise<Connected> {
+  if (opts && !opts.ui) {
+    // Apps without the panel get no setup token: set up from a panel-capable
+    // app first (same settings folder), then connect the app under test.
+    const first = await connected();
+    const t = await setup({ ...opts, dir: first.dir });
+    return { ...t, setupToken: first.setupToken };
+  }
   const t = await setup(opts);
   const s = await t.call("populi_setup");
   const token = s._meta["populi/setup-token"];
@@ -97,7 +108,7 @@ test("helpers: site normalising, path filling, scrubbing, shapes", () => {
   assert.equal(fillPath("/people/(person)/tags/add", { person: 12 }), "/people/12/tags/add");
   assert.throws(() => fillPath("/people/(person)", {}), /person id/);
   assert.throws(() => fillPath("/people/(person)", { person: "../x" }), /valid/);
-  assert.equal(scrub("mail sarah@x.org or 555-123-4567, ssn 123-45-6789"), "mail [email] or [phone], ssn [number]");
+  assert.equal(scrub("mail jo@x.org or 555-123-4567, ssn 123-45-6789"), "mail [email] or [phone], ssn [number]");
   assert.equal(shape({ filter: { "0": { fields: [{ name: "a", value: { type: "C", text: "x" } }] } } }), "{filter:{0:{fields:[{name:string,value:{text:string,type:string}}]}}}");
 });
 
@@ -137,7 +148,7 @@ test("connect: key saved, sandbox detected, reads run with params in ?parameters
   assert.equal(st.structuredContent.keyStorage, "file");
   const r = await t.call("populi_read", { route: "people.index", params: { filter: { "0": { logic: "ALL", fields: [{ name: "last_name", value: { type: "CONTAINS", text: "coh" }, positive: 1 }] } } } });
   assert.ok(!r.isError, t.textOf(r));
-  assert.match(t.textOf(r), /Cohen/);
+  assert.match(t.textOf(r), /Smith/);
   const last = t.calls.at(-1)!;
   assert.equal(last.method, "GET");
   assert.equal(last.params.filter["0"].fields[0].value.text, "coh");
@@ -170,13 +181,13 @@ test("files are saved to Downloads/Populi", async () => {
 
 test("an edit is only proposed; it is applied with the card's hidden token, once", async () => {
   const t = await connected();
-  const p = await t.call("populi_propose_edit", { route: "tags.add_person", ids: { person: 12 }, params: { name: "Scholarship 2027" }, summary: "Add the tag 'Scholarship 2027' to Sarah Cohen" });
+  const p = await t.call("populi_propose_edit", { route: "tags.add_person", ids: { person: 12 }, params: { name: "Scholarship 2027" }, summary: "Add the tag 'Scholarship 2027' to Jordan Smith" });
   assert.ok(!p.isError, t.textOf(p));
   const token = p._meta["populi/token"];
   assert.ok(token);
   assert.ok(!t.textOf(p).includes(token) && !JSON.stringify(p.structuredContent).includes(token), "token hidden from the model");
   assert.match(t.textOf(p), /NOT been made/);
-  assert.equal(p.structuredContent.subject, "Sarah Cohen (Populi id 12)");
+  assert.equal(p.structuredContent.subject, "Jordan Smith (Populi id 12)");
   assert.equal(p.structuredContent.sandbox, true);
   assert.ok(!t.calls.some((c) => c.path === "/people/12/tags/add"), "no write before approval");
 
@@ -198,7 +209,7 @@ test("an edit is only proposed; it is applied with the card's hidden token, once
 
 test("adding something new shows no 'Now' values and doesn't copy the parent record into the audit log", async () => {
   const t = await connected();
-  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hello", first_name: "x" }, summary: "Add a note to Sarah Cohen" });
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hello", first_name: "x" }, summary: "Add a note to Jordan Smith" });
   assert.ok(p.structuredContent.changes.every((c: any) => c.now === undefined), JSON.stringify(p.structuredContent.changes));
   assert.match(p.structuredContent.warnings.join(" "), /first_name/);
   await t.call("edit_apply", { id: p.structuredContent.id, token: p._meta["populi/token"] });
@@ -209,7 +220,7 @@ test("adding something new shows no 'Now' values and doesn't copy the parent rec
 
 test("cancel means nothing is sent", async () => {
   const t = await connected();
-  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Called about housing" }, summary: "Add a note to Sarah Cohen" });
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Called about housing" }, summary: "Add a note to Jordan Smith" });
   const c = await t.call("edit_cancel", { id: p.structuredContent.id, token: p._meta["populi/token"] });
   assert.ok(!c.isError);
   assert.ok(!t.calls.some((x) => x.method === "POST"));
@@ -226,7 +237,7 @@ test("edits outside the allowlist, deletes and locked areas are refused before a
   const users = await t.call("populi_propose_edit", { route: "users.hard_delete_user", ids: { user: 1 }, summary: "Hard delete user 1" });
   assert.ok(users.isError);
   assert.match(t.textOf(users), /can't be made from Claude/);
-  const untag = await t.call("populi_propose_edit", { route: "tags.remove_person", ids: { person: 12 }, params: { name: "Old" }, summary: "Remove the tag Old from Sarah" });
+  const untag = await t.call("populi_propose_edit", { route: "tags.remove_person", ids: { person: 12 }, params: { name: "Old" }, summary: "Remove the tag Old from Jordan" });
   assert.ok(!untag.isError, "removing a tag is part of notes & tags");
   assert.equal(t.calls.filter((c) => c.method !== "GET").length, 0);
   assert.ok(t.calls.length >= n);
@@ -259,11 +270,11 @@ test("without the card, the person is asked directly (elicitation); without eith
 
 test("learns from a failed-then-fixed call, and recalls it", async () => {
   const t = await connected();
-  const bad = await t.call("populi_read", { route: "people.index", params: { filter: { "0": { logic: "ALL", fields: [{ name: "last_name", value: "Cohen", positive: 1 }] } } } });
+  const bad = await t.call("populi_read", { route: "people.index", params: { filter: { "0": { logic: "ALL", fields: [{ name: "last_name", value: "Smith", positive: 1 }] } } } });
   assert.ok(bad.isError);
-  const good = await t.call("populi_read", { route: "people.index", params: { filter: { "0": { logic: "ALL", fields: [{ name: "last_name", value: { type: "CONTAINS", text: "Cohen" }, positive: 1 }] } } } });
+  const good = await t.call("populi_read", { route: "people.index", params: { filter: { "0": { logic: "ALL", fields: [{ name: "last_name", value: { type: "CONTAINS", text: "Smith" }, positive: 1 }] } } } });
   assert.match(t.textOf(good), /Learned for next time/);
-  assert.ok(!t.textOf(good).match(/Learned[^\n]*Cohen/), "values are not stored");
+  assert.ok(!t.textOf(good).match(/Learned[^\n]*Smith/), "values are not stored");
   const shared = mkdtempSync(join(tmpdir(), "shared-"));
   await t.call("setup_save", { token: t.setupToken, sharedDir: shared });
   await t.call("populi_read", { route: "people.index", params: { filter: { "0": { fields: [{ name: "last_name", value: "x" }] } } } });
@@ -302,4 +313,77 @@ test("wrong key: a clear message", async () => {
   const r = await t.call("setup_save", { token: s._meta["populi/setup-token"], site: "demo.sandbox.populi.co", key: "sk_sandbox_wrong" });
   assert.equal(r.structuredContent.test.ok, false);
   assert.match(r.structuredContent.test.message, /didn't accept the API key/);
+});
+
+test("review C1: read routes can't be turned into writes by putting a word where an id goes", async () => {
+  const t = await connected();
+  const n = t.calls.length;
+  for (const [route, ids] of [
+    ["addresses.show_person", { person: 12, address: "set" }],
+    ["emailaddresses.show_person", { person: 12, emailaddress: "set" }],
+    ["phonenumbers.show_person", { person: 12, phonenumber: "set" }],
+    ["custominfodata.show_person", { person: 12, custominfodata: "set" }],
+    ["locks.show_lock", { person: 12, lockstudent: "create" }],
+  ] as const) {
+    const r = await t.call("populi_read", { route, ids, params: { email: "x@evil.test" } });
+    assert.ok(r.isError, `${route} should be refused: ${t.textOf(r)}`);
+  }
+  for (const p of ["/people/12/addresses/set", "/people/12/emailaddresses/set", "/people/12/phonenumbers/set", "/people/12/custominfodata/set", "/people/12/locks/create"]) {
+    assert.equal(matchPath("GET", p)!.kind, "edit", p);
+    const r = await t.call("populi_read", { route: `GET ${p}` });
+    assert.ok(r.isError, p);
+  }
+  assert.equal(t.calls.length, n, "nothing was sent to Populi");
+});
+
+test("review C2: a change is only applied to the Populi and key it was previewed for", async () => {
+  const t = await connected();
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "Hi" }, summary: "Add a note" });
+  await t.call("setup_save", { token: t.setupToken, site: "https://other.populiweb.com", key: "sk_sandbox_test123" });
+  const r = await t.call("edit_apply", { id: p.structuredContent.id, token: p._meta["populi/token"] });
+  assert.ok(r.isError);
+  assert.ok(!t.calls.some((c) => c.method === "POST"), "nothing written");
+});
+
+test("review C3: the card says what Populi will really be asked to do, and shows full values", async () => {
+  const t = await connected();
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: { name: "harmless", other: "SECRET" } }, summary: "Add a friendly note" });
+  assert.match(p.structuredContent.action, /POST \/people\/12\/notes/);
+  assert.match(JSON.stringify(p.structuredContent.changes), /SECRET/);
+  assert.match(t.textOf(p), /What will happen/);
+});
+
+test("review C4: a dropped connection after a write is 'uncertain', not 'not changed'", async () => {
+  const t = await connected();
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "drop" }, summary: "Add a note" });
+  const r = await t.call("edit_apply", { id: p.structuredContent.id, token: p._meta["populi/token"] });
+  assert.ok(r.isError);
+  assert.match(t.textOf(r), /may or may not/);
+  assert.equal(r.structuredContent.status, "uncertain");
+});
+
+test("review C5: a rejected save changes nothing", async () => {
+  const t = await connected();
+  const before = (await t.call("setup_state")).structuredContent.site;
+  const r = await t.call("setup_save", { token: t.setupToken, site: "other.populiweb.com", key: "not-a-key" });
+  assert.ok(r.isError);
+  assert.equal((await t.call("setup_state")).structuredContent.site, before);
+  const read = await t.call("populi_read", { route: "people.show", ids: { person: 12 } });
+  assert.ok(!read.isError);
+  assert.match(t.calls.at(-1)!.auth ?? "", /sk_sandbox_test123/);
+});
+
+test("review: Populi busy on Apply leaves the change waiting, not failed", async () => {
+  const t = await connected();
+  const p = await t.call("populi_propose_edit", { route: "notes.create_person", ids: { person: 12 }, params: { note: "busy" }, summary: "Add a note" });
+  const r = await t.call("edit_apply", { id: p.structuredContent.id, token: p._meta["populi/token"] });
+  assert.ok(r.isError);
+  assert.match(t.textOf(r), /press Apply again/);
+  assert.equal((await t.call("edit_status", { id: p.structuredContent.id })).structuredContent.status, "pending");
+});
+
+test("review C7: no setup token is handed out where the panel can't be shown", async () => {
+  const t = await setup({ ui: false });
+  const s = await t.call("populi_setup");
+  assert.equal(s._meta?.["populi/setup-token"], undefined);
 });

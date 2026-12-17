@@ -5,7 +5,7 @@
 //               when a call fails and a corrected call then works (kept on
 //               this computer), or saved by Claude (shared).
 //   glossary    the school's own words mapped to Populi ("'the fall term' =
-//               academic term 1234", "'Smicha' = program 77"). Shared.
+//               academic term 1234", "'the honors track' = program 77"). Shared.
 //   preference  how this person likes to work ("show phone numbers too",
 //               "'my students' = my advisees"). Never shared.
 //
@@ -90,7 +90,8 @@ export class Knowledge {
       .split("\n")
       .filter(Boolean)
       .map((l) => safeJson<Note | null>(l, null))
-      .filter((n): n is Note => !!n && typeof n.text === "string");
+      .filter((n): n is Note => !!n && typeof n.text === "string")
+      .map((n) => Object.assign(n, { file }));
   }
 
   /** Every note in force: seed + shared + local, minus forgotten ones. */
@@ -123,15 +124,16 @@ export class Knowledge {
     return n;
   }
 
+  /**
+   * Forgets a note. A note this install wrote is forgotten where it lives
+   * (for colleagues too, if it was shared); anyone else's note, or a note
+   * that ships with the extension, is only hidden on this computer.
+   */
   forget(id: string): boolean {
-    const n = this.all().find((x) => x.id === id);
+    const n = this.all().find((x) => x.id === id) as (Note & { file?: string }) | undefined;
     if (!n) return false;
-    if (n.source === "seed") {
-      // Seed notes can be hidden locally.
-      appendFileSync(join(this.localDir, `notes-${this.installId}.jsonl`), JSON.stringify({ id: randomBytes(5).toString("hex"), kind: n.kind, topic: n.topic, text: "", source: "claude", at: new Date().toISOString(), forget: id }) + "\n");
-      return true;
-    }
-    const file = n.kind === "preference" ? join(this.localDir, "preferences.jsonl") : join(this.sharedTarget, `notes-${this.installId}.jsonl`);
+    const mine = !!n.file && (n.file.endsWith(`notes-${this.installId}.jsonl`) || n.file.endsWith("preferences.jsonl"));
+    const file = mine ? n.file! : join(this.localDir, `notes-${this.installId}.jsonl`);
     appendFileSync(file, JSON.stringify({ id: randomBytes(5).toString("hex"), kind: n.kind, topic: n.topic, text: "", source: "claude", at: new Date().toISOString(), forget: id }) + "\n");
     return true;
   }

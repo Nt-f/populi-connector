@@ -79,7 +79,7 @@ chat. It shows:
 - what kind of change it is (for example *Proposed change · Notes, tags and
   to-dos*);
 - one plain sentence saying what will happen;
-- whose record it is, for example *Record: Sarah Cohen (Populi id 12345)*;
+- whose record it is, for example *Record: Jordan Smith (Populi id 12345)*;
 - where: a **Sandbox** label or a **Live Populi** label, plus *"This changes
   your live Populi."* for live changes;
 - each field, with what it is now and what it will be after;
@@ -108,6 +108,15 @@ yes/no question instead, if the app supports that. If it can do neither,
 changes are refused. See [Installing it](install.md#which-app-should-i-use).
 
 ---
+
+### When the approval step is only a check, not a lock
+
+The approval card is enforced by Claude Desktop: Claude can't see the
+buttons' secret, and only you can press **Apply**. In apps where the AI can
+also run commands or edit files on your computer (Claude Code, Cursor,
+VS Code, Goose and similar), it could in principle read the key from the
+app's settings file and go around the connector. In those apps, use a
+**read-only** Populi key. See [Installing it](install.md).
 
 ## Which kinds of changes are allowed
 

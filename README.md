@@ -21,7 +21,7 @@ An independent connector; not made or endorsed by Populi or Anthropic.
      admin; paste the key they send you and press **Connect**;
    - choose what Claude may suggest changing.
 3. Ask things like *"Which students in the Fall term have a balance over
-   $500?"* or *"Tag Sarah Cohen with Scholarship 2027"*. For a change,
+   $500?"* or *"Tag Jordan Smith with Scholarship 2027"*. For a change,
    Claude shows a card with what will change. Nothing happens until you
    press **Apply**.
 

@@ -5,11 +5,14 @@
 //   which fetch() cannot send, so GET parameters use the documented
 //   alternative: ?parameters=<json>.
 // - Calls are spaced to stay under the per-key limit (50 a minute in the
-//   daytime, Pacific). After HTTP 429 the client waits just over a minute,
-//   as Populi asks, and tries again (reads only; see below).
+//   daytime, Pacific). After HTTP 429 a read waits just over a minute, as
+//   Populi asks, and tries again; a write stops and says so (Populi did not
+//   process it), so the person can press Apply again.
 // - A write that fails without a clear answer (timeout, connection lost,
 //   5xx) is never retried: it may have gone through. The caller is told to
 //   check Populi first.
+
+import { createHash } from "node:crypto";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
@@ -88,6 +91,11 @@ export class PopuliClient {
     this.fetchImpl = o.fetch ?? fetch;
   }
 
+  /** A short, one-way fingerprint of the key (to tell keys apart, never to recover one). */
+  get keyId(): string {
+    return createHash("sha256").update(this.key).digest("hex").slice(0, 16);
+  }
+
   get isSandboxKey() {
     return this.key.startsWith("sk_sandbox_");
   }
@@ -126,7 +134,8 @@ export class PopuliClient {
             ...(body ? { "Content-Type": "application/json" } : {}),
           },
           body,
-          redirect: "follow",
+          // Reads may be redirected to a file; a write is never redirected.
+          redirect: write ? "manual" : "follow",
           signal: AbortSignal.timeout(this.timeout),
         });
       } catch (e: any) {
@@ -139,13 +148,29 @@ export class PopuliClient {
           write,
         );
       }
+      if (res.status === 429 && write)
+        throw new PopuliError("Populi is busy (too many requests in the last minute). Nothing was changed: wait a minute and press Apply again.", 429, "rate_limit");
+      if (write && res.status >= 300 && res.status < 400)
+        throw new PopuliError(`Populi answered with a redirect (HTTP ${res.status}). The change may or may not have been made: check Populi before trying again.`, res.status, "redirect", true);
       if (res.status === 429 && attempt < 3) {
         await new Promise((r) => setTimeout(r, this.rateWait));
         this.next = 0;
         continue;
       }
       const ct = res.headers.get("content-type") ?? "";
-      const bytes = new Uint8Array(await res.arrayBuffer());
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await res.arrayBuffer());
+      } catch (e: any) {
+        throw new PopuliError(
+          write
+            ? `The connection dropped while Populi was answering (${e?.message ?? e}). The change may or may not have been made: check Populi before trying again.`
+            : `The connection dropped while reading Populi's answer (${e?.message ?? e}). Try again.`,
+          0,
+          "network",
+          write,
+        );
+      }
       if (res.status >= 500)
         throw new PopuliError(
           write
@@ -205,7 +230,9 @@ export function fillPath(path: string, values: Record<string, string | number>):
       return `(${name})`;
     }
     const s = String(v).trim();
-    if (!/^[A-Za-z0-9_-]+$/.test(s)) throw new Error(`"${s}" isn't a valid ${name} id.`);
+    // Populi ids are whole numbers. Anything else could turn a read route's
+    // slot into an action word (e.g. /people/1/addresses/set is a write).
+    if (!/^\d{1,12}$/.test(s)) throw new Error(`"${s}" isn't a valid ${name} id (Populi ids are numbers).`);
     return encodeURIComponent(s);
   });
   if (missing.length) throw new Error(`Missing ${missing.map((m) => `${m} id`).join(", ")} for ${path}.`);

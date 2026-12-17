@@ -66,7 +66,7 @@ normal, and it's how it should be.
 **"Find the student with ID 20231187."**
 Look-up. Uses: `people.by_student_id`.
 
-**"Look up Sarah Cohen. Show her email, phone and tags."**
+**"Look up Jordan Smith. Show her email, phone and tags."**
 Look-up. Uses: `people.index` (search by name), `people.show` with
 contact details and tags included.
 If several people match, the AI shows you the list and asks which one.
@@ -147,7 +147,7 @@ Look-up. Uses: `programs.index`, `degrees.students`.
 
 ## Transcripts and degree audits
 
-**"Download Sarah Cohen's transcript as a PDF."**
+**"Download Jordan Smith's transcript as a PDF."**
 Look-up. Uses: `studentprograms.index` (to find her program), then
 `students.export_transcript`.
 The PDF is saved on your computer in **Downloads → Populi**, and the AI
@@ -289,7 +289,7 @@ JSON for API**. Paste that into the chat and ask the AI to use it.
 These changes work as soon as you're set up. Each one shows you an
 **approval card** first.
 
-**"Add a note to Sarah Cohen's record: Called about her fall schedule; she
+**"Add a note to Jordan Smith's record: Called about her fall schedule; she
 will register by Friday."**
 Approval card. Needs: Notes, tags and to-dos. Uses: `notes.create_person`.
 Notes can be private or visible only to certain roles. If that matters, say
@@ -343,7 +343,7 @@ Approval card. Needs: **Contact information**. Uses:
 **"Put a registration hold on Daniel Kim: missing immunization form."**
 Approval card. Needs: **Person records**. Uses: `locks.create_lock`.
 
-**"Set Sarah Cohen's final grade in ENG 101 to A-."**
+**"Set Jordan Smith's final grade in ENG 101 to A-."**
 Approval card. Needs: **Academic records**. Uses:
 `coursestudents.update_final_grade`.
 

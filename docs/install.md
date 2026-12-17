@@ -191,6 +191,17 @@ Also see [When something goes wrong](troubleshooting.md).
 
 ## Before using any other app: Node.js and the server file
 
+> **Important: in apps other than Claude Desktop, approvals are weaker.**
+> Outside Claude Desktop your key sits in the app's settings file as plain
+> text, and settings are changed in that file instead of the setup panel.
+> Apps such as **Claude Code**, **Cursor**, **VS Code** and **Goose** can also
+> let the AI run commands and edit files on your computer. If it can do that,
+> it could read your key or your settings and get around the approval step.
+> In those apps, **ask your Populi admin for a read-only key** (a key whose
+> Populi roles can only view), and treat the approval card as a helpful
+> check rather than a lock.
+
+
 Every app other than Claude Desktop needs two things first. If this section
 sounds too technical, that's a good sign Claude Desktop is the right choice
 for you, or you can ask your IT person to help with these two steps.

@@ -21,8 +21,23 @@ export interface Change {
   after?: string;
 }
 
+/** Actions that are hard to take back even when they don't delete anything. */
+export function isIrreversible(r: { path: string; op: string }): boolean {
+  const last = r.path.split("/").filter(Boolean).pop() ?? "";
+  return /^(finalize|submit|post|repost|void|reverse|apply|invoice|hard_delete|mark_deceased|request)/.test(last) || /^(finalize|submit|invoice)/i.test(r.op);
+}
+
+/** What the change does, in words taken from the API documentation, not from Claude. */
+export function actionText(route: Route, path: string, modelName?: string): string {
+  const what = route.description && route.description.length < 120 ? route.description.replace(/\.$/, "") : `${modelName ?? route.model}: ${route.op}`;
+  return `${what} (${route.method} ${path})`;
+}
+
 export interface PendingEdit {
   id: string;
+  /** Server-written description of the call; Claude's summary is shown under it. */
+  action: string;
+  irreversible: boolean;
   token: string;
   route: Route;
   path: string;
@@ -32,6 +47,8 @@ export interface PendingEdit {
   destructive: boolean;
   sandbox: boolean | undefined;
   site: string;
+  /** Fingerprint of the key the change was previewed with. */
+  keyId: string;
   /** The person or record the edit is about, for the card's heading. */
   subject?: string;
   changes: Change[];
@@ -57,17 +74,13 @@ export function blockedReason(route: Route, s: Settings): string | null {
   return null;
 }
 
+// Values are shown in full: a label could hide what is really being sent.
 const show = (v: unknown): string => {
   if (v === undefined) return "";
   if (v === null) return "(empty)";
   if (typeof v === "object") {
-    const o = v as any;
-    if (o && typeof o === "object" && !Array.isArray(o)) {
-      const label = o.display_name ?? o.name ?? o.title ?? o.email ?? o.number ?? o.street;
-      if (label) return String(label);
-    }
     const s = JSON.stringify(v);
-    return s.length > 160 ? s.slice(0, 157) + "…" : s;
+    return s.length > 400 ? s.slice(0, 397) + "…" : s;
   }
   if (typeof v === "boolean") return v ? "Yes" : "No";
   return String(v);
@@ -158,6 +171,15 @@ export class EditDesk {
     });
   }
 
+  /** Cancels every change still waiting for approval. */
+  cancelAll(reason: string) {
+    for (const e of this.edits.values())
+      if (e.status === "pending") {
+        e.status = "cancelled";
+        e.outcome = reason;
+      }
+  }
+
   cancel(id: string, token: string) {
     const e = this.claim(id, token);
     e.status = "cancelled";
@@ -197,11 +219,12 @@ function summarizeResult(r: unknown) {
 /** Plain-text preview, used for the model's copy and for the yes/no fallback. */
 export function previewText(e: PendingEdit): string {
   const lines = [
-    `${e.summary}`,
+    `What will happen: ${e.action}`,
+    `Claude's description: ${e.summary}`,
     e.subject ? `Record: ${e.subject}` : "",
     `Where: ${e.site}${e.sandbox ? " (SANDBOX)" : e.sandbox === false ? " (LIVE)" : ""}`,
     ...e.changes.map((c) => `  • ${c.field}: ${c.now !== undefined ? `${c.now} → ` : ""}${c.after ?? ""}`),
-    e.destructive ? "This removes something from Populi." : "",
+    e.destructive ? "This removes something from Populi." : e.irreversible ? "This may not be possible to undo." : "",
   ];
   return lines.filter(Boolean).join("\n");
 }

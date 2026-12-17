@@ -38,7 +38,7 @@ function render() {
   const apply = h(
     "button",
     {
-      class: d.destructive ? "danger" : "primary",
+      class: d.destructive || d.irreversible ? "danger" : "primary",
       disabled: !canAct,
       onclick: async () => {
         busy = true;
@@ -105,9 +105,10 @@ function render() {
       h(
         "div",
         { class: "card", style: "margin-top:0" + (d.destructive ? ";border-color:var(--bad)" : "") },
-        h("div", { class: "head" }, h("div", {}, h("div", { class: "tiny" }, `Proposed change · ${d.category}`), h("div", { class: "title" }, d.summary)), where),
+        h("div", { class: "head" }, h("div", {}, h("div", { class: "tiny" }, `Proposed change · ${d.category} · Claude's description:`), h("div", { class: "title" }, d.summary)), where),
+        h("p", { class: "small", style: "margin:6px 0 0" }, h("span", { class: "muted" }, "What Populi will be asked to do: "), h("span", { class: "mono" }, d.action ?? d.call)),
         d.subject ? h("p", { class: "small muted", style: "margin:6px 0 0" }, `Record: ${d.subject}`) : null,
-        d.destructive ? h("div", { class: "msg bad" }, "This removes something from Populi. It may not be possible to undo.") : null,
+        d.destructive ? h("div", { class: "msg bad" }, "This removes something from Populi. It may not be possible to undo.") : d.irreversible ? h("div", { class: "msg bad" }, "This may not be possible to undo.") : null,
         d.sandbox === false && !d.destructive ? h("div", { class: "msg warn" }, "This changes your live Populi.") : null,
         ...(d.warnings ?? []).map((w: string) => h("div", { class: "msg warn" }, w)),
         d.changes?.length

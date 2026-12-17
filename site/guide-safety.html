@@ -106,7 +106,7 @@ chat. It shows:</p>
 <li>what kind of change it is (for example <em>Proposed change · Notes, tags and
 to-dos</em>);</li>
 <li>one plain sentence saying what will happen;</li>
-<li>whose record it is, for example <em>Record: Sarah Cohen (Populi id 12345)</em>;</li>
+<li>whose record it is, for example <em>Record: Jordan Smith (Populi id 12345)</em>;</li>
 <li>where: a <strong>Sandbox</strong> label or a <strong>Live Populi</strong> label, plus <em>&quot;This changes
 your live Populi.&quot;</em> for live changes;</li>
 <li>each field, with what it is now and what it will be after;</li>
@@ -133,6 +133,13 @@ get 20 cards.</li>
 yes/no question instead, if the app supports that. If it can do neither,
 changes are refused. See <a href="guide-install.html#which-app-should-i-use">Installing it</a>.</p>
 <hr>
+<h3 id="when-the-approval-step-is-only-a-check-not-a-lock">When the approval step is only a check, not a lock</h3>
+<p>The approval card is enforced by Claude Desktop: Claude can&#39;t see the
+buttons&#39; secret, and only you can press <strong>Apply</strong>. In apps where the AI can
+also run commands or edit files on your computer (Claude Code, Cursor,
+VS Code, Goose and similar), it could in principle read the key from the
+app&#39;s settings file and go around the connector. In those apps, use a
+<strong>read-only</strong> Populi key. See <a href="guide-install.html">Installing it</a>.</p>
 <h2 id="which-kinds-of-changes-are-allowed">Which kinds of changes are allowed</h2>
 <p>In the setup panel, under <strong>What Claude may suggest changing</strong>, you choose
 which kinds of changes the AI may propose:</p>

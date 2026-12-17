@@ -19,6 +19,9 @@ let app: ReturnType<typeof connect>;
 let token = "";
 let s: any = null;
 let busy = false;
+// What the person has typed but not saved yet survives re-drawing the panel.
+const draft: { site?: string; name?: string; key?: string; folder?: string } = {};
+let confirmRemove = false;
 let flash: { kind: string; text: string } | null = null;
 const root = document.getElementById("app")!;
 
@@ -54,9 +57,9 @@ function render() {
             ? h("span", { class: "pill ok" }, "Connected · Live")
             : h("span", { class: "pill" }, "Key saved");
 
-  const siteIn = h("input", { type: "text", id: "site", placeholder: "yourschool.populiweb.com", value: s.site ? s.site.replace(/^https:\/\//, "") : "", disabled: s.siteFromEnv, autocomplete: "off", spellcheck: "false" });
-  const nameIn = h("input", { type: "text", id: "name", placeholder: "e.g. Dana Levi", value: s.userName ?? "", autocomplete: "name" });
-  const keyIn = h("input", { type: "password", id: "key", placeholder: s.hasKey ? "Saved — paste a new key only to replace it" : "sk_…", autocomplete: "off", spellcheck: "false" });
+  const siteIn = h("input", { type: "text", id: "site", placeholder: "yourschool.populiweb.com", value: draft.site ?? (s.site ? s.site.replace(/^https:\/\//, "") : ""), disabled: s.siteFromEnv, autocomplete: "off", spellcheck: "false", oninput: (e: any) => (draft.site = e.target.value) });
+  const nameIn = h("input", { type: "text", id: "name", placeholder: "e.g. Sam Taylor", value: draft.name ?? s.userName ?? "", autocomplete: "name", oninput: (e: any) => (draft.name = e.target.value) });
+  const keyIn = h("input", { type: "password", id: "key", placeholder: s.hasKey ? "Saved — paste a new key only to replace it" : "sk_…", value: draft.key ?? "", autocomplete: "off", spellcheck: "false", oninput: (e: any) => (draft.key = e.target.value) });
   const adminBox = h("div", { class: "admin" }, adminText(nameIn.value));
   nameIn.addEventListener("input", () => (adminBox.textContent = adminText(nameIn.value)));
 
@@ -88,6 +91,12 @@ function render() {
     try {
       const r = await call(app, "setup_save", { token, ...extra });
       s = r;
+      for (const k of Object.keys(extra)) {
+        if (k === "site") delete draft.site;
+        if (k === "key") delete draft.key;
+        if (k === "userName") delete draft.name;
+        if (k === "sharedDir") delete draft.folder;
+      }
       flash = r.test ? { kind: r.test.ok ? "ok" : "bad", text: r.test.message } : { kind: "ok", text: okText ?? "Saved." };
     } catch (e: any) {
       flash = { kind: "bad", text: e.message };
@@ -127,7 +136,7 @@ function render() {
   });
   const delBox = h("input", { type: "checkbox", checked: s.allowDeletes, disabled: busy, onchange: (e: any) => save({ allowDeletes: e.target.checked }, e.target.checked ? "Deleting is allowed (each delete still needs your approval)." : "Deleting is off.") });
 
-  const folderIn = h("input", { type: "text", placeholder: "e.g. C:\\Users\\you\\OneDrive - School\\Populi Claude notes", value: s.sharedDir ?? "", spellcheck: "false" });
+  const folderIn = h("input", { type: "text", placeholder: "e.g. C:\\Users\\you\\OneDrive - School\\Populi Claude notes", value: draft.folder ?? s.sharedDir ?? "", spellcheck: "false", oninput: (e: any) => (draft.folder = e.target.value) });
 
   root.append(
     h(
@@ -154,8 +163,31 @@ function render() {
             nameIn,
             h("label", { for: "key" }, "API key"),
             keyIn,
-            h("p", { class: "tiny", style: "margin-top:4px" }, s.hasKey ? `Saved securely on this computer (${({ keychain: "macOS Keychain", dpapi: "Windows, encrypted for your account", "secret-service": "system keyring", file: "a private file", environment: "environment variable" } as any)[s.keyStorage] ?? "saved"}).` : "Stored in this computer's secure storage, never sent anywhere except your school's Populi."),
-            h("div", { class: "row", style: "margin-top:10px" }, connectBtn, testBtn, s.hasKey ? h("button", { class: "link", onclick: async () => { if (confirm("Remove the saved key from this computer?")) { s = await call(app, "setup_remove_key", { token }); flash = { kind: "ok", text: "Key removed." }; render(); } } }, "Remove key") : null),
+            h("p", { class: "tiny", style: "margin-top:4px" }, s.hasKey ? `Saved securely on this computer (${({ keychain: "macOS Keychain", dpapi: "Windows, encrypted for your account", "secret-service": "system keyring", file: "a file in your settings folder, NOT encrypted — keep this computer's account private", environment: "environment variable" } as any)[s.keyStorage] ?? "saved"}).` : "Stored in this computer's secure storage, never sent anywhere except your school's Populi."),
+            h("div", { class: "row", style: "margin-top:10px" }, connectBtn, testBtn, s.hasKey
+              ? h(
+                  "button",
+                  {
+                    class: "link",
+                    onclick: async () => {
+                      if (!confirmRemove) {
+                        confirmRemove = true;
+                        render();
+                        return;
+                      }
+                      confirmRemove = false;
+                      try {
+                        s = await call(app, "setup_remove_key", { token });
+                        flash = { kind: "ok", text: "Key removed from this computer." };
+                      } catch (e: any) {
+                        flash = { kind: "bad", text: e.message };
+                      }
+                      render();
+                    },
+                  },
+                  confirmRemove ? "Click again to remove the key" : "Remove key",
+                )
+              : null),
           ),
         ),
         flash ? h("div", { class: "msg " + flash.kind, role: "status" }, flash.text) : null,

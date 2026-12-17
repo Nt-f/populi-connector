@@ -95,7 +95,7 @@ it. The AI can misread data or make mistakes, like any assistant.</li>
 <h2 id="everyday-look-ups">Everyday look-ups</h2>
 <p><strong>&quot;Find the student with ID 20231187.&quot;</strong>
 Look-up. Uses: <code>people.by_student_id</code>.</p>
-<p><strong>&quot;Look up Sarah Cohen. Show her email, phone and tags.&quot;</strong>
+<p><strong>&quot;Look up Jordan Smith. Show her email, phone and tags.&quot;</strong>
 Look-up. Uses: <code>people.index</code> (search by name), <code>people.show</code> with
 contact details and tags included.
 If several people match, the AI shows you the list and asks which one.</p>
@@ -153,7 +153,7 @@ Data Slicer report for this, <a href="#saved-data-slicer-reports">run that inste
 Look-up. Uses: <code>programs.index</code>, <code>degrees.students</code>.</p>
 <hr>
 <h2 id="transcripts-and-degree-audits">Transcripts and degree audits</h2>
-<p><strong>&quot;Download Sarah Cohen&#39;s transcript as a PDF.&quot;</strong>
+<p><strong>&quot;Download Jordan Smith&#39;s transcript as a PDF.&quot;</strong>
 Look-up. Uses: <code>studentprograms.index</code> (to find her program), then
 <code>students.export_transcript</code>.
 The PDF is saved on your computer in <strong>Downloads → Populi</strong>, and the AI
@@ -250,7 +250,7 @@ JSON for API</strong>. Paste that into the chat and ask the AI to use it.</p>
 <h2 id="notes-tags-and-to-dos-on-by-default">Notes, tags and to-dos (on by default)</h2>
 <p>These changes work as soon as you&#39;re set up. Each one shows you an
 <strong>approval card</strong> first.</p>
-<p><strong>&quot;Add a note to Sarah Cohen&#39;s record: Called about her fall schedule; she
+<p><strong>&quot;Add a note to Jordan Smith&#39;s record: Called about her fall schedule; she
 will register by Friday.&quot;</strong>
 Approval card. Needs: Notes, tags and to-dos. Uses: <code>notes.create_person</code>.
 Notes can be private or visible only to certain roles. If that matters, say
@@ -291,7 +291,7 @@ Approval card. Needs: <strong>Contact information</strong>. Uses:
 <code>addresses.update_person</code>.</p>
 <p><strong>&quot;Put a registration hold on Daniel Kim: missing immunization form.&quot;</strong>
 Approval card. Needs: <strong>Person records</strong>. Uses: <code>locks.create_lock</code>.</p>
-<p><strong>&quot;Set Sarah Cohen&#39;s final grade in ENG 101 to A-.&quot;</strong>
+<p><strong>&quot;Set Jordan Smith&#39;s final grade in ENG 101 to A-.&quot;</strong>
 Approval card. Needs: <strong>Academic records</strong>. Uses:
 <code>coursestudents.update_final_grade</code>.</p>
 <p><strong>&quot;Make Dr. Rivera the advisor for Jordan Smith.&quot;</strong>

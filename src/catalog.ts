@@ -45,12 +45,29 @@ export function getRoute(id: string): Route | undefined {
 export function matchPath(method: string, path: string): Route | undefined {
   const m = method.toUpperCase();
   const segs = path.replace(/^\/?(api2\/)?/, "/").replace(/\?.*$/, "").replace(/\/+$/, "").split("/");
-  return catalog.routes.find((r) => {
-    if (r.method !== m) return false;
+  // Literal segments win over placeholders, and placeholders only take
+  // numbers: "/people/1/addresses/set" is addresses.set, never addresses.show.
+  let best: Route | undefined;
+  let bestLiteral = -1;
+  for (const r of catalog.routes) {
+    if (r.method !== m) continue;
     const rs = r.path.replace(/\/+$/, "").split("/");
-    if (rs.length !== segs.length) return false;
-    return rs.every((s, i) => (/^\(.+\)$/.test(s) ? /^[A-Za-z0-9_-]+$/.test(segs[i]) : s === segs[i]));
-  });
+    if (rs.length !== segs.length) continue;
+    let literal = 0;
+    const ok = rs.every((s, i) => {
+      if (/^\(.+\)$/.test(s)) return /^\d{1,12}$/.test(segs[i]);
+      if (s === segs[i]) {
+        literal++;
+        return true;
+      }
+      return false;
+    });
+    if (ok && literal > bestLiteral) {
+      best = r;
+      bestLiteral = literal;
+    }
+  }
+  return best;
 }
 
 const ACTION_SEGMENT = /^(update\w*|set|add|remove|delete|hard_delete\w*|void|reverse|repost|post|finalize|complete|apply|submit|link\w*|unlink\w*|unverify|unsubscribe|resubscribe|restore|mark_deceased|block|unblock|deactivate|invoice|update_status|update_attendance|update_final_grade)$/;

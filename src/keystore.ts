@@ -58,8 +58,13 @@ export class KeyStore {
     } else if (process.platform === "darwin") {
       // -w as the last option makes `security` read the password from the terminal;
       // giving it in argv is the documented non-interactive form.
-      const r = await run("security", ["add-generic-password", "-U", "-s", SERVICE, "-a", site, "-w", key]);
-      if (r.code === 0) return "keychain";
+      // Sent on stdin to `security -i`, so the key never appears in the
+      // process list. Site and key are restricted to safe characters.
+      if (/^https:\/\/[a-z0-9.-]+$/.test(site) && /^sk_[A-Za-z0-9_]+$/.test(key)) {
+        const r = await run("security", ["-i"], `add-generic-password -U -s "${SERVICE}" -a "${site}" -w "${key}"\n`);
+        const check = await run("security", ["find-generic-password", "-s", SERVICE, "-a", site, "-w"]);
+        if (r.code === 0 && check.out.trim() === key) return "keychain";
+      }
     } else if (process.platform === "win32") {
       const r = await run("powershell.exe", [...PS, PS_PROTECT], key);
       if (r.code === 0 && r.out.trim()) {
