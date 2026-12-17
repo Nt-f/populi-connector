@@ -14,12 +14,12 @@ import { EDIT_CATEGORIES, isDelete, categoryOf, type CategoryId } from "./catego
 import { actionText, blockedReason, diff, EditDesk, isIrreversible, previewText, type PendingEdit } from "./guard.ts";
 import { KeyStore } from "./keystore.ts";
 import { Knowledge, type NoteKind } from "./knowledge.ts";
-import { fillPath, isPopuliHost, normalizeSite, placeholders, PopuliClient, PopuliError, type Json } from "./populi.ts";
+import { fillPath, isPopuliHost, isSandboxSite, normalizeSite, otherEnvironment, placeholders, PopuliClient, PopuliError, type Json } from "./populi.ts";
 import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.ts";
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 const SETUP_URI = "ui://populi/setup.html";
@@ -52,8 +52,8 @@ export async function createServer(deps: Deps = {}) {
   const desk = new EditDesk(dir);
 
   // Environment overrides (developers, testing against a sandbox).
-  const envSite = process.env.POPULI_SITE;
-  const envKey = process.env.POPULI_API_KEY;
+  const envSite = process.env.POPULI_SITE || undefined;
+  const envKey = process.env.POPULI_API_KEY || undefined;
 
   let client: PopuliClient | null = null;
   async function getClient(): Promise<PopuliClient> {
@@ -176,8 +176,51 @@ export async function createServer(deps: Deps = {}) {
         message: sandbox ? "Connected to a SANDBOX copy of Populi. Changes here don't touch real records." : "Connected to your LIVE Populi.",
       };
     } catch (e: any) {
-      return { ok: false, message: e?.message ?? String(e) };
+      if (!(e instanceof PopuliError) || e.status !== 401 || !settings.site || envSite) return { ok: false, message: e?.message ?? String(e) };
+      return await explainBadKey(e);
     }
+  }
+
+  /**
+   * Most "invalid key" errors are a key and an address from different Populi
+   * environments: sandbox keys work only on <school>.sandbox.populi.co, live
+   * keys only on <school>.populiweb.com. Try the other address once; if the
+   * key works there, switch to it and say so. Otherwise explain plainly.
+   */
+  async function explainBadKey(e: PopuliError): Promise<{ ok: boolean; sandbox?: boolean; message: string }> {
+    const site = settings.site!;
+    const key = envKey ?? (await keys.load(site));
+    const sandboxKey = !!key?.startsWith("sk_sandbox_");
+    const onSandbox = isSandboxSite(site);
+    const other = otherEnvironment(site);
+    if (key && other && sandboxKey !== onSandbox) {
+      try {
+        const probe = new PopuliClient({ site: other, key, fetch: deps.fetch, interval: deps.interval });
+        await probe.call("GET", "/timezone");
+        await keys.remove(site);
+        settings.site = other;
+        settings.keyStorage = await keys.save(other, key);
+        settings.sandbox = sandboxKey;
+        client = null;
+        saveSettings(settings, dir);
+        return {
+          ok: true,
+          sandbox: sandboxKey,
+          message: sandboxKey
+            ? `That's a sandbox key, so I switched the address to your sandbox site (${other.replace("https://", "")}). Connected to a SANDBOX copy of Populi. Changes here don't touch real records.`
+            : `That's a live key, so I switched the address to your live site (${other.replace("https://", "")}). Connected to your LIVE Populi.`,
+        };
+      } catch {}
+    }
+    const host = site.replace("https://", "");
+    let why: string;
+    if (sandboxKey && !onSandbox)
+      why = `This is a sandbox key (it starts with sk_sandbox_), but ${host} is your live site. Sandbox keys only work on the sandbox site, ${other ? other.replace("https://", "") : "<school>.sandbox.populi.co"}. If the key was made on the live site with "Sandbox" chosen, it won't work anywhere: make a new key while signed in to the sandbox site.`;
+    else if (!sandboxKey && onSandbox)
+      why = `This is a live key, but ${host} is a sandbox site. Live keys only work on the live site${other ? `, ${other.replace("https://", "")}` : ""}. For the sandbox, make a key while signed in to the sandbox site.`;
+    else
+      why = `Populi didn't accept this key for ${host}. Check that it was copied in full (it's long, and starts with sk_), that it was made on this same site, and that it hasn't been deleted or disabled in Populi (Account & Settings → API → Keys).`;
+    return { ok: false, message: `${why} (Populi said: ${e.message.replace(/^Populi didn't accept the API key \((.*)\)\..*$/s, "$1")})` };
   }
 
   function statusLine(s: Awaited<ReturnType<typeof state>>) {

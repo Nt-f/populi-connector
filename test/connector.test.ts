@@ -8,7 +8,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { catalog, getRoute, matchPath } from "../src/catalog.ts";
 import { categoryOf, EDIT_CATEGORIES } from "../src/categories.ts";
 import { scrub, shape } from "../src/knowledge.ts";
-import { fillPath, normalizeSite } from "../src/populi.ts";
+import { fillPath, normalizeSite, otherEnvironment } from "../src/populi.ts";
 import { createServer } from "../src/server.ts";
 
 process.env.POPULI_CONNECTOR_KEYSTORE = "file";
@@ -312,7 +312,10 @@ test("wrong key: a clear message", async () => {
   const s = await t.call("populi_setup");
   const r = await t.call("setup_save", { site: "demo.sandbox.populi.co", key: "sk_sandbox_wrong" });
   assert.equal(r.structuredContent.test.ok, false);
-  assert.match(r.structuredContent.test.message, /didn't accept the API key/);
+  assert.match(r.structuredContent.test.message, /didn't accept this key.*copied in full/s);
+  // A live key on a sandbox address is explained, not just "invalid".
+  const live = await t.call("setup_save", { key: "sk_livewrong" });
+  assert.match(live.structuredContent.test.message, /live key, but demo\.sandbox\.populi\.co is a sandbox site/);
 });
 
 test("review C1: read routes can't be turned into writes by putting a word where an id goes", async () => {
@@ -403,4 +406,10 @@ test("reports: the built-in guide and report prompts are offered", async () => {
   assert.ok(prompts.some((p: any) => p.name === "populi_report"));
   const p = await t.client.getPrompt({ name: "populi_report", arguments: { topic: "graduates by program", format: "slides" } });
   assert.match((p.messages[0].content as any).text, /graduates by program.*slide deck.*populi_report_guide/);
+});
+
+test("sandbox addresses: the populiweb.com spelling is fixed, and the other environment is known", () => {
+  assert.equal(normalizeSite("myschool.sandbox.populiweb.com"), "https://myschool.sandbox.populi.co");
+  assert.equal(otherEnvironment("https://myschool.populiweb.com"), "https://myschool.sandbox.populi.co");
+  assert.equal(otherEnvironment("https://myschool.sandbox.populi.co"), "https://myschool.populiweb.com");
 });

@@ -48,7 +48,24 @@ export function normalizeSite(input: string): string {
     throw new Error(`"${input}" doesn't look like a web address.`);
   }
   if (u.protocol !== "https:") u.protocol = "https:";
-  return `https://${u.host.toLowerCase()}`;
+  let host = u.host.toLowerCase();
+  // Sandbox sites live at <school>.sandbox.populi.co; the populiweb.com
+  // spelling has no valid certificate, so fix it quietly.
+  host = host.replace(/^([a-z0-9-]+)\.sandbox\.populiweb\.com$/, "$1.sandbox.populi.co");
+  return `https://${host}`;
+}
+
+/** True for a sandbox site address (<school>.sandbox.populi.co). */
+export const isSandboxSite = (site: string) => /\.sandbox\.populi(web)?\.co(m)?$/i.test(new URL(site).host);
+
+/** The sandbox address for a live one, and the other way round. */
+export function otherEnvironment(site: string): string | undefined {
+  const host = new URL(site).host;
+  let m = host.match(/^([a-z0-9-]+)\.sandbox\.populi\.co$/);
+  if (m) return `https://${m[1]}.populiweb.com`;
+  m = host.match(/^([a-z0-9-]+)\.populiweb\.com$/);
+  if (m) return `https://${m[1]}.sandbox.populi.co`;
+  return undefined;
 }
 
 /** Only Populi hosts are accepted, so a key is never sent anywhere else. */

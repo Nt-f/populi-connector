@@ -2,7 +2,7 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 
 export function connect(name: string, onResult: (r: any) => void): App & { ready: Promise<void> } {
-  const app = new App({ name, version: "0.2.2" }) as App & { ready: Promise<void> };
+  const app = new App({ name, version: "0.2.3" }) as App & { ready: Promise<void> };
   app.ontoolresult = (r) => onResult(r);
   app.onhostcontextchanged = (ctx) => theme(ctx);
   app.ready = app.connect().then(() => theme(app.getHostContext()));
