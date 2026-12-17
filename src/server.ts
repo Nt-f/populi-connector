@@ -19,7 +19,7 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.3";
+export const VERSION = "0.2.4";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 const SETUP_URI = "ui://populi/setup.html";
@@ -218,7 +218,10 @@ export async function createServer(deps: Deps = {}) {
       why = `This is a sandbox key (it starts with sk_sandbox_), but ${host} is your live site. Sandbox keys only work on the sandbox site, ${other ? other.replace("https://", "") : "<school>.sandbox.populi.co"}. If the key was made on the live site with "Sandbox" chosen, it won't work anywhere: make a new key while signed in to the sandbox site.`;
     else if (!sandboxKey && onSandbox)
       why = `This is a live key, but ${host} is a sandbox site. Live keys only work on the live site${other ? `, ${other.replace("https://", "")}` : ""}. For the sandbox, make a key while signed in to the sandbox site.`;
-    else
+    else if (/key length must be valid|does not appear to be for the/i.test(e.message) && key) {
+      const body = key.replace(/^sk_(sandbox_)?/, "");
+      why = `Populi says this key's length or format isn't right, so it was probably cut off or changed when it was copied or sent. It has ${body.length} characters after "${key.startsWith("sk_sandbox_") ? "sk_sandbox_" : "sk_"}"; Populi keys normally have 86, letters and numbers only. Copy it again from the original message (or ask your admin to send it as a file or in a password manager), paste it, and press Save and test.`;
+    } else
       why = `Populi didn't accept this key for ${host}. Check that it was copied in full (it's long, and starts with sk_), that it was made on this same site, and that it hasn't been deleted or disabled in Populi (Account & Settings → API → Keys).`;
     return { ok: false, message: `${why} (Populi said: ${e.message.replace(/^Populi didn't accept the API key \((.*)\)\..*$/s, "$1")})` };
   }
@@ -288,7 +291,9 @@ export async function createServer(deps: Deps = {}) {
           site = normalizeSite(a.site);
           if (site && !isPopuliHost(site)) return fail(`${site} isn't a Populi address. It usually looks like yourschool.populiweb.com.`);
         }
-        const key = a.key?.trim() || undefined;
+        // Keys sent by email or chat often pick up line breaks, spaces or
+        // invisible characters: a key never contains any of those.
+        const key = a.key?.replace(/[\s\u200B-\u200D\u2060\uFEFF\u00A0]+/g, "").replace(/^["'`]+|["'`]+$/g, "") || undefined;
         if (key && !/^sk_[A-Za-z0-9_]+$/.test(key)) return fail("That doesn't look like a Populi API key. Keys start with sk_ (sandbox keys with sk_sandbox_).");
         if (key && !site) return fail("Enter your school's Populi address first.");
         let sharedDir: string | undefined;

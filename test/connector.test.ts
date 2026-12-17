@@ -413,3 +413,10 @@ test("sandbox addresses: the populiweb.com spelling is fixed, and the other envi
   assert.equal(otherEnvironment("https://myschool.populiweb.com"), "https://myschool.sandbox.populi.co");
   assert.equal(otherEnvironment("https://myschool.sandbox.populi.co"), "https://myschool.populiweb.com");
 });
+
+test("pasted keys: spaces, line breaks and invisible characters are removed", async () => {
+  const t = await setup();
+  const r = await t.call("setup_save", { site: "demo.sandbox.populi.co", key: " sk_sandbox_test\n123\u200b " });
+  assert.ok(!r.isError, t.textOf(r));
+  assert.equal(r.structuredContent.test.ok, true);
+});
