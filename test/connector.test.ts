@@ -8,7 +8,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { catalog, getRoute, matchPath } from "../src/catalog.ts";
 import { categoryOf, EDIT_CATEGORIES } from "../src/categories.ts";
 import { scrub, shape } from "../src/knowledge.ts";
-import { fillPath, normalizeSite, otherEnvironment } from "../src/populi.ts";
+import { DAY_INTERVAL, fillPath, NIGHT_INTERVAL, normalizeSite, otherEnvironment, paceFor } from "../src/populi.ts";
 import { createServer } from "../src/server.ts";
 
 process.env.POPULI_CONNECTOR_KEYSTORE = "file";
@@ -430,4 +430,18 @@ test("in an app that can't show panels, Claude can't use the panel's controls", 
   }
   const s = await t.call("populi_setup");
   assert.equal(s.structuredContent.allowDeletes, false);
+});
+
+test("pacing follows Populi's hours (Pacific), a little under each limit", () => {
+  // 2026-07-15 is daylight time (UTC-7); 2026-01-15 is standard time (UTC-8).
+  const at = (iso: string) => paceFor(new Date(iso));
+  assert.equal(at("2026-07-15T17:00:00Z"), DAY_INTERVAL); // 10:00 AM PDT
+  assert.equal(at("2026-07-15T03:00:00Z"), NIGHT_INTERVAL); // 8:00 PM PDT
+  assert.equal(at("2026-07-15T09:57:00Z"), NIGHT_INTERVAL); // 2:57 AM PDT
+  assert.equal(at("2026-07-15T09:58:00Z"), DAY_INTERVAL); // 2:58 AM PDT: slow down early
+  assert.equal(at("2026-07-16T01:59:00Z"), DAY_INTERVAL); // 6:59 PM PDT
+  assert.equal(at("2026-07-16T02:00:00Z"), NIGHT_INTERVAL); // 7:00 PM PDT
+  assert.equal(at("2026-01-15T11:30:00Z"), DAY_INTERVAL); // 3:30 AM PST
+  assert.equal(at("2026-01-15T10:30:00Z"), NIGHT_INTERVAL); // 2:30 AM PST
+  assert.ok(60_000 / DAY_INTERVAL < 50 && 60_000 / NIGHT_INTERVAL < 100);
 });

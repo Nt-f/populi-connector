@@ -19,7 +19,7 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.5";
+export const VERSION = "0.2.6";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 // The version is part of the address: hosts may cache a panel by its address,
@@ -76,7 +76,7 @@ export async function createServer(deps: Deps = {}) {
       "How to work:",
       "1. If a call says Populi isn't set up, call populi_setup so the person can enter their school's address and API key.",
       "2. Find the right route with populi_find_api (it searches all 699 documented API v2 routes and returns what this connector has learned about them). Then call populi_read for reads.",
-      "3. Reads run right away. Use expand to get related records in one call; Populi allows about 50 calls a minute.",
+      "3. Reads run right away. Use expand to get related records in one call; Populi allows 50 calls a minute 3 AM-7 PM Pacific and 100 otherwise; the connector paces itself, so big jobs run faster in the evening.",
       "4. To change anything, call populi_propose_edit. It shows the person an approval card with the before/after; the change happens only if they press Apply. Never claim a change was made until the card says so. Propose one change per call and say what it is in plain words.",
       "5. When you learn something that would help next time, save it with populi_remember: an API quirk (kind quirk), the school's own words for Populi things (kind glossary, e.g. a program or term name and its id), or how this person likes to work (kind preference). Never put student personal data (names with grades, emails, phone numbers, SSNs, birthdates) in notes.",
       "6. If an edit is blocked by the connector's settings or by the key's Populi roles, say so plainly and tell the person who can change it.",

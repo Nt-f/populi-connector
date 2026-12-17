@@ -4,8 +4,8 @@
 // - Parameters travel as JSON. Populi takes them in the body even for GET,
 //   which fetch() cannot send, so GET parameters use the documented
 //   alternative: ?parameters=<json>.
-// - Calls are spaced to stay under the per-key limit (50 a minute in the
-//   daytime, Pacific). After HTTP 429 a read waits just over a minute, as
+// - Calls are spaced to stay a little under the per-key limit (50 a minute
+//   3 AM-7 PM Pacific, 100 otherwise; see paceFor). After HTTP 429 a read waits just over a minute, as
 //   Populi asks, and tries again; a write stops and says so (Populi did not
 //   process it), so the person can press Apply again.
 // - A write that fails without a clear answer (timeout, connection lost,
@@ -78,10 +78,33 @@ export function isPopuliHost(site: string): boolean {
   }
 }
 
+/**
+ * Spacing between calls, kept a little under Populi's per-key limits:
+ * 50 a minute from 3 AM to 7 PM Pacific (we do ~46), 100 a minute the rest
+ * of the time (we do ~92). From 2:58 AM the daytime pace starts early, so a
+ * night-speed burst never spills into the daytime limit.
+ */
+export const DAY_INTERVAL = 1300;
+export const NIGHT_INTERVAL = 650;
+export function paceFor(now: Date = new Date()): number {
+  let h: number, m: number;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+    h = Number(parts.find((p) => p.type === "hour")?.value);
+    m = Number(parts.find((p) => p.type === "minute")?.value);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return DAY_INTERVAL;
+  } catch {
+    return DAY_INTERVAL;
+  }
+  const minutes = h * 60 + m;
+  const day = minutes >= 2 * 60 + 58 && minutes < 19 * 60;
+  return day ? DAY_INTERVAL : NIGHT_INTERVAL;
+}
+
 export interface ClientOptions {
   site: string;
   key: string;
-  /** Spacing between calls in ms (Populi: 50/min daytime). */
+  /** Fixed spacing between calls in ms; leave out to follow Populi's hours (paceFor). */
   interval?: number;
   /** Wait after 429 in ms. */
   rateWait?: number;
@@ -92,7 +115,7 @@ export interface ClientOptions {
 export class PopuliClient {
   readonly site: string;
   private key: string;
-  private interval: number;
+  private interval: number | undefined;
   private rateWait: number;
   private timeout: number;
   private fetchImpl: typeof fetch;
@@ -102,7 +125,7 @@ export class PopuliClient {
     this.site = normalizeSite(o.site);
     if (!isPopuliHost(this.site)) throw new Error(`${this.site} is not a Populi address (…populiweb.com or …populi.co).`);
     this.key = o.key.trim();
-    this.interval = o.interval ?? 1300;
+    this.interval = o.interval;
     this.rateWait = o.rateWait ?? 65_000;
     this.timeout = o.timeout ?? 60_000;
     this.fetchImpl = o.fetch ?? fetch;
@@ -120,7 +143,7 @@ export class PopuliClient {
   private async pace() {
     const now = Date.now();
     const at = Math.max(now, this.next);
-    this.next = at + this.interval;
+    this.next = at + (this.interval ?? paceFor());
     if (at > now) await new Promise((r) => setTimeout(r, at - now));
   }
 

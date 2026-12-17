@@ -30,9 +30,10 @@ normal, and it's how it should be.
 
 - **Be specific about the term, program or course.** "Fall 2027" is better
   than "this fall", until you've [taught it your school's words](#teaching-it-your-schools-words).
-- **Big reports take a little time.** Populi allows about 50 requests a
-  minute for each key, so the connector paces itself. A long list may take a
-  minute or two.
+- **Big reports take a little time.** Populi allows each key 50 requests a
+  minute from 3 AM to 7 PM Pacific time, and 100 a minute the rest of the
+  time, so the connector paces itself just under that. A long list may take
+  a minute or two; big reports run about twice as fast in the evening.
 - **Very long lists are trimmed.** One request fetches at most 10 pages of
   200 records each, and very large answers are shortened. If the answer
   says it's showing only some of the records, narrow it down (one program,

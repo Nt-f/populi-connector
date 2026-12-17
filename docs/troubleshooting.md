@@ -165,7 +165,9 @@ and term.
 
 > *Populi is busy (too many requests). Wait a minute and try again.*
 
-Populi allows each key about 50 requests a minute. The connector already
+Populi allows each key 50 requests a minute from 3 AM to 7 PM Pacific
+time (100 a minute the rest of the time), shared by every chat and app using
+that key. The connector already
 spaces out its requests and, when Populi says "slow down", waits just over
 a minute and tries again on its own, up to three times. If you still see
 this message:

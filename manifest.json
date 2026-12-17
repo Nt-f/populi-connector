@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "populi-connector",
   "display_name": "Populi",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Look things up in Populi and make approved changes, in plain language.",
   "long_description": "Connects Claude to your school's Populi (API v2) with your own Populi API key.\n\n- Looking things up runs right away.\n- Changes are only proposed: you see what will change and press Apply. Claude can't apply anything itself.\n- You choose which kinds of changes Claude may suggest; your key's Populi roles still apply.\n- It learns as it goes: how Populi's API behaves, your school's terms, and how you like to work. Optionally shared with colleagues through a shared folder.\n\nEverything runs on your computer. Your key stays in your computer's secure storage and is only sent to your school's Populi.\n\nAn independent connector; not made or endorsed by Populi.",
   "author": {

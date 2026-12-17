@@ -23,7 +23,8 @@ in one short message, and say what you assumed:
   `populi_recall` for this school's terms (programs, terms, tags) first.
 - **Filter on the server**, not after: use the documented `filter` format
   and RANGE filters for dates and amounts. It is faster, cheaper and stays
-  inside the rate limit (about 50 calls a minute).
+  inside the rate limit (50 calls a minute 3 AM–7 PM Pacific, 100 otherwise;
+  the connector paces itself just under it).
 - **Get every page.** Lists return at most 200 records; `populi_read` can
   fetch up to 10 pages (`pages`). If `results` says there are more, narrow
   the filter or split the work (by term, by program) and say so. Never
