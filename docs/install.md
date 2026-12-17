@@ -171,8 +171,12 @@ You can reopen the panel any time by typing **Open Populi setup**.
 
 ### Updating or removing it
 
-To update, install the newer `.mcpb` file the same way. Your settings and
-key are kept in a separate folder, so they survive updates.
+**Updates don't install themselves.** Once a day the connector checks
+whether a newer version exists. If one does, the setup panel shows a
+**newer version is available** message with a download link (you can also
+ask Claude "Is there a Populi connector update?"). To update, download the
+newer `.mcpb` file and double-click it, the same way you installed it. Your
+settings and key are kept in a separate folder, so they survive updates.
 
 To remove it, find **Populi** in the same **Extensions** settings and remove
 it there. See [Removing it completely](safety-and-privacy.md#removing-it-completely)

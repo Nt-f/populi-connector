@@ -275,6 +275,11 @@ shares less than &quot;Show me everyone&#39;s full financial history&quot;.</li>
 <li>Your AI app&#39;s own settings (for example, chat history and data retention)
 apply to these chats like any other.</li>
 </ul>
+<p><strong>Update check.</strong> Once a day the connector asks GitHub (where the
+connector is published) what the newest version is. That request carries
+nothing about you, your school or Populi; GitHub sees only that a computer
+asked. To turn it off, set the environment variable
+<code>POPULI_CONNECTOR_NO_UPDATE_CHECK=1</code>.</p>
 <p><strong>Files</strong> that Populi sends back, such as transcript PDFs and CSV reports,
 are saved on your computer in <strong>Downloads → Populi</strong>. They contain student
 information, so tidy them up when you&#39;re done.</p>

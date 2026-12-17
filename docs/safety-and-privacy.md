@@ -213,6 +213,12 @@ So:
 - Your AI app's own settings (for example, chat history and data retention)
   apply to these chats like any other.
 
+**Update check.** Once a day the connector asks GitHub (where the
+connector is published) what the newest version is. That request carries
+nothing about you, your school or Populi; GitHub sees only that a computer
+asked. To turn it off, set the environment variable
+`POPULI_CONNECTOR_NO_UPDATE_CHECK=1`.
+
 **Files** that Populi sends back, such as transcript PDFs and CSV reports,
 are saved on your computer in **Downloads → Populi**. They contain student
 information, so tidy them up when you're done.

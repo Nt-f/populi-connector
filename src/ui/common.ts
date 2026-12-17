@@ -1,11 +1,11 @@
 // Shared bits for the setup panel and the approval card.
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 
-export function connect(name: string, onResult: (r: any) => void): App {
-  const app = new App({ name, version: "0.1.0" });
+export function connect(name: string, onResult: (r: any) => void): App & { ready: Promise<void> } {
+  const app = new App({ name, version: "0.2.1" }) as App & { ready: Promise<void> };
   app.ontoolresult = (r) => onResult(r);
   app.onhostcontextchanged = (ctx) => theme(ctx);
-  app.connect().then(() => theme(app.getHostContext()));
+  app.ready = app.connect().then(() => theme(app.getHostContext()));
   return app;
 }
 

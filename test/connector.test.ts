@@ -382,10 +382,16 @@ test("review: Populi busy on Apply leaves the change waiting, not failed", async
   assert.equal((await t.call("edit_status", { id: p.structuredContent.id })).structuredContent.status, "pending");
 });
 
-test("review C7: no setup token is handed out where the panel can't be shown", async () => {
-  const t = await setup({ ui: false });
-  const s = await t.call("populi_setup");
-  assert.equal(s._meta?.["populi/setup-token"], undefined);
+test("setup panel recovers: a lost code is replaced from setup_state, and the message is plain", async () => {
+  const t = await setup();
+  const bad = await t.call("setup_save", { token: "old-code", userName: "X" });
+  assert.ok(bad.isError);
+  assert.match(t.textOf(bad), /expired.*open Populi setup again/);
+  const st = await t.call("setup_state");
+  const fresh = st._meta["populi/setup-token"];
+  assert.ok(fresh && !t.textOf(st).includes(fresh), "code stays out of the text");
+  const ok = await t.call("setup_save", { token: fresh, site: "demo.sandbox.populi.co", key: "sk_sandbox_test123" });
+  assert.ok(!ok.isError, t.textOf(ok));
 });
 
 test("reports: the built-in guide and report prompts are offered", async () => {

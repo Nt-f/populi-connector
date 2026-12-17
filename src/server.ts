@@ -19,7 +19,9 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
+const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
+const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 const SETUP_URI = "ui://populi/setup.html";
 const EDIT_URI = "ui://populi/edit.html";
 /** Largest JSON text handed back to Claude from one read. */
@@ -100,6 +102,33 @@ export async function createServer(deps: Deps = {}) {
   }));
 
   // ---------------------------------------------------------------- setup
+  // ---- Update notice: once a day, ask GitHub for the newest release. Sends
+  // nothing about the school or person; off with POPULI_CONNECTOR_NO_UPDATE_CHECK=1.
+  let update: { version: string; url: string } | null = null;
+  const newer = (a: string, b: string) => {
+    const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+    for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
+    return false;
+  };
+  const setUpdate = (v: string | undefined) => {
+    update = v && /^\d+\.\d+\.\d+$/.test(v) && newer(v, VERSION) ? { version: v, url: RELEASES_URL } : null;
+  };
+  const checkForUpdate = async () => {
+    const f = join(dir, "update-check.json");
+    try {
+      const c = JSON.parse(readFileSync(f, "utf8"));
+      if (Date.now() - c.at < 24 * 3600_000) return setUpdate(c.version);
+    } catch {}
+    try {
+      const r = await fetch(LATEST_API, { headers: { Accept: "application/vnd.github+json", "User-Agent": "populi-connector" }, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) return;
+      const v = String((await r.json()).tag_name ?? "").replace(/^v/, "");
+      writeFileSync(f, JSON.stringify({ at: Date.now(), version: v }));
+      setUpdate(v);
+    } catch {}
+  };
+  if (!deps.fetch && !process.env.POPULI_CONNECTOR_NO_UPDATE_CHECK) void checkForUpdate();
+
   async function state() {
     const site = envSite ? normalizeSite(envSite) : settings.site;
     const hasKey = !!envKey || (site ? !!(await keys.load(site)) : false);
@@ -124,6 +153,7 @@ export async function createServer(deps: Deps = {}) {
       docsUpdated: catalog.docs_updated,
       routes: catalog.routes.length,
       version: VERSION,
+      update,
     };
   }
 
@@ -170,12 +200,8 @@ export async function createServer(deps: Deps = {}) {
     },
     async () => {
       const s = await state();
-      if (!uiSupported())
-        return text(
-          `${statusLine(s)} This app can't show the setup panel. Setup here is done by whoever configures this app's MCP settings (POPULI_SITE and POPULI_API_KEY); see the install guide.`,
-          { structuredContent: s },
-        );
-      return text(`${statusLine(s)} The setup panel is open for the person.`, { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
+      const upd = s.update ? ` A newer version of the connector (${s.update.version}) is available: ${s.update.url}` : "";
+      return text(`${statusLine(s)} The setup panel is open for the person.${upd}`, { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
     },
   );
 
@@ -198,7 +224,9 @@ export async function createServer(deps: Deps = {}) {
     { description: "Setup panel: current state.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
     async () => {
       const s = await state();
-      return text(statusLine(s), { structuredContent: s });
+      // Only the panel can call this (app-only), so it may carry a fresh
+      // setup token: an open panel keeps working after the connector restarts.
+      return text(statusLine(s), { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
     },
   );
 
@@ -219,7 +247,7 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(SETUP_URI),
     },
     async (a) => {
-      if (!checkSetupToken(a.token)) return fail("Settings can only be changed from the setup panel. Ask Claude to open Populi setup again.");
+      if (!checkSetupToken(a.token)) return fail("SETUP_TOKEN: This setup panel has expired. Close it and ask Claude to open Populi setup again.");
       try {
         // 1. Check everything first; change nothing until all of it is valid.
         let site = settings.site;
@@ -289,7 +317,7 @@ export async function createServer(deps: Deps = {}) {
     "setup_remove_key",
     { description: "Setup panel: remove the saved key.", inputSchema: z.object({ token: z.string() }), _meta: appOnly(SETUP_URI) },
     async ({ token }) => {
-      if (!checkSetupToken(token)) return fail("Only the setup panel can do this.");
+      if (!checkSetupToken(token)) return fail("SETUP_TOKEN: This setup panel has expired. Close it and ask Claude to open Populi setup again.");
       if (settings.site) await keys.remove(settings.site);
       settings.keyStorage = undefined;
       settings.sandbox = undefined;

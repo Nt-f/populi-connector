@@ -89,7 +89,14 @@ function render() {
     flash = { kind: "info", text: "Saving…" };
     render();
     try {
-      const r = await call(app, "setup_save", { token, ...extra });
+      let r: any;
+      try {
+        r = await call(app, "setup_save", { token, ...extra });
+      } catch (e: any) {
+        // The connector restarted or the panel is old: get a fresh code and try once more.
+        if (!/SETUP_TOKEN/.test(e.message) || !(await refresh())) throw e;
+        r = await call(app, "setup_save", { token, ...extra });
+      }
       s = r;
       for (const k of Object.keys(extra)) {
         if (k === "site") delete draft.site;
@@ -99,7 +106,7 @@ function render() {
       }
       flash = r.test ? { kind: r.test.ok ? "ok" : "bad", text: r.test.message } : { kind: "ok", text: okText ?? "Saved." };
     } catch (e: any) {
-      flash = { kind: "bad", text: e.message };
+      flash = { kind: "bad", text: e.message.replace(/^SETUP_TOKEN: /, "") };
     } finally {
       busy = false;
       render();
@@ -143,6 +150,15 @@ function render() {
       "div",
       { class: "wrap" },
       h("div", { class: "spread" }, h("h1", {}, "Connect Claude to Populi"), status),
+      s.update
+        ? h(
+            "div",
+            { class: "msg info" },
+            `A newer version (${s.update.version}) is available. `,
+            h("a", { href: s.update.url, onclick: (e: Event) => { e.preventDefault(); app.openLink({ url: s.update.url }).catch(() => {}); } }, "Download it"),
+            ", then double-click the file to install it over this one. Your settings and key are kept.",
+          )
+        : null,
       h("p", { class: "muted small", style: "margin-top:4px" }, "Claude can look things up in Populi for you. It can also suggest changes, but a change happens only when you press Apply on the card Claude shows you."),
 
       h(
@@ -177,7 +193,12 @@ function render() {
                       }
                       confirmRemove = false;
                       try {
-                        s = await call(app, "setup_remove_key", { token });
+                        try {
+                          s = await call(app, "setup_remove_key", { token });
+                        } catch (e: any) {
+                          if (!/SETUP_TOKEN/.test(e.message) || !(await refresh())) throw e;
+                          s = await call(app, "setup_remove_key", { token });
+                        }
                         flash = { kind: "ok", text: "Key removed from this computer." };
                       } catch (e: any) {
                         flash = { kind: "bad", text: e.message };
@@ -226,8 +247,26 @@ function render() {
 
 document.head.append(h("style", {}, BASE_CSS + css));
 render();
+/** Asks the connector for the current state and a fresh setup code. */
+async function refresh(): Promise<boolean> {
+  try {
+    const r = await call(app, "setup_state");
+    const t = r._meta?.["populi/setup-token"];
+    if (typeof t === "string") token = t;
+    const { _meta, _message, ...rest } = r;
+    s = rest;
+    return typeof t === "string";
+  } catch {
+    return false;
+  }
+}
+
 app = connect("Populi setup", (r) => {
   token = (r?._meta?.["populi/setup-token"] as string) ?? token;
   if (r?.structuredContent) s = r.structuredContent;
   render();
+});
+// Don't rely only on the first result: an old or reopened panel fetches its own.
+app.ready.then(async () => {
+  if (await refresh()) render();
 });
