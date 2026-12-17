@@ -47,6 +47,7 @@ normal, and it's how it should be.
 ## Contents
 
 - [Everyday look-ups](#everyday-look-ups)
+- [Polished reports: dashboards, slides and spreadsheets](#polished-reports-dashboards-slides-and-spreadsheets)
 - [Registrar reports](#registrar-reports)
 - [Transcripts and degree audits](#transcripts-and-degree-audits)
 - [Advising](#advising)
@@ -98,6 +99,28 @@ I'm Jordan Smith in Populi."* (see [Teaching it your school's words](#teaching-i
 Look-up. Uses: `tags.index`.
 
 ---
+
+## Polished reports: dashboards, slides and spreadsheets
+
+The connector has a built-in report method: Claude gets **all** the data
+(every page, filtered in Populi itself), checks that the totals add up,
+keeps personal details out unless you ask for them, and then turns the
+results into something finished:
+
+- **"Make an enrollment dashboard for this term."** You get an interactive
+  page with headline numbers, charts and a table.
+- **"Turn this term's admissions numbers into slides for Thursday's
+  committee."** You get a slide deck, one clear point per slide.
+- **"Give me a spreadsheet of students with balances over $500, by
+  program."** You get an Excel file with a summary sheet and notes.
+
+In Claude Desktop you can also start one from the **+** menu in the chat
+box: look for **Populi** and pick **Make a Populi report**, **Enrollment
+dashboard**, **Admissions pipeline**, **Student balances** or **End-of-term
+review slides**.
+
+Slides and spreadsheets need Claude's file features to be turned on in
+Claude's settings (look for the setting about creating and editing files).
 
 ## Registrar reports
 

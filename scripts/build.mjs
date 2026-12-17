@@ -38,7 +38,7 @@ await build({
   target: "node20",
   minify: false,
   legalComments: "none",
-  loader: { ".html": "text" },
+  loader: { ".html": "text", ".md": "text" },
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
 });
 cpSync(join(root, "manifest.json"), join(root, "dist/manifest.json"));

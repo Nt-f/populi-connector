@@ -387,3 +387,15 @@ test("review C7: no setup token is handed out where the panel can't be shown", a
   const s = await t.call("populi_setup");
   assert.equal(s._meta?.["populi/setup-token"], undefined);
 });
+
+test("reports: the built-in guide and report prompts are offered", async () => {
+  const t = await connected();
+  const g = await t.call("populi_report_guide");
+  assert.match(t.textOf(g), /Hand off to the right format/);
+  await t.call("populi_remember", { kind: "quirk", topic: "report: enrollment", note: "Use enrollments filtered by term with expand program." });
+  assert.match(t.textOf(await t.call("populi_report_guide")), /report: enrollment/);
+  const { prompts } = await t.client.listPrompts();
+  assert.ok(prompts.some((p: any) => p.name === "populi_report"));
+  const p = await t.client.getPrompt({ name: "populi_report", arguments: { topic: "graduates by program", format: "slides" } });
+  assert.match((p.messages[0].content as any).text, /graduates by program.*slide deck.*populi_report_guide/);
+});

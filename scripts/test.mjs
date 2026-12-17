@@ -16,7 +16,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node20",
-  loader: { ".html": "text" },
+  loader: { ".html": "text", ".md": "text" },
   packages: "external",
   logLevel: "warning",
 });

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "populi-connector",
   "display_name": "Populi",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Look things up in Populi and make approved changes, in plain language.",
   "long_description": "Connects Claude to your school's Populi (API v2) with your own Populi API key.\n\n- Looking things up runs right away.\n- Changes are only proposed: you see what will change and press Apply. Claude can't apply anything itself.\n- You choose which kinds of changes Claude may suggest; your key's Populi roles still apply.\n- It learns as it goes: how Populi's API behaves, your school's terms, and how you like to work. Optionally shared with colleagues through a shared folder.\n\nEverything runs on your computer. Your key stays in your computer's secure storage and is only sent to your school's Populi.\n\nAn independent connector; not made or endorsed by Populi.",
   "author": {
@@ -62,6 +62,10 @@
     {
       "name": "populi_forget",
       "description": "Remove a saved note."
+    },
+    {
+      "name": "populi_report_guide",
+      "description": "Step-by-step method for reports: complete, checked data, then dashboards, slides or spreadsheets."
     }
   ],
   "keywords": [
@@ -81,5 +85,36 @@
     "runtimes": {
       "node": ">=20.0.0"
     }
-  }
+  },
+  "prompts": [
+    {
+      "name": "populi_report",
+      "description": "Make a Populi report as a dashboard, slides or spreadsheet.",
+      "arguments": [
+        "topic",
+        "format"
+      ],
+      "text": "Make a Populi report: ${arguments.topic}. Deliver it as ${arguments.format}. First call populi_report_guide and follow it."
+    },
+    {
+      "name": "populi_enrollment_dashboard",
+      "description": "Enrollment this term by program and status, vs last year.",
+      "text": "Make a Populi report: enrollment for the current term by program and status, compared with the same term last year. Deliver it as an interactive artifact dashboard. First call populi_report_guide and follow it."
+    },
+    {
+      "name": "populi_admissions_pipeline",
+      "description": "Inquiries, applications, acceptances and deposits by program.",
+      "text": "Make a Populi report: the admissions pipeline for the upcoming term: inquiries, applications by status, acceptances and deposits, by program. Deliver it as an interactive artifact dashboard. First call populi_report_guide and follow it."
+    },
+    {
+      "name": "populi_balances_report",
+      "description": "Outstanding student balances as a spreadsheet.",
+      "text": "Make a Populi report: students with outstanding balances, grouped by size of balance and by program, with totals. Deliver it as an Excel spreadsheet with a summary sheet. First call populi_report_guide and follow it."
+    },
+    {
+      "name": "populi_term_review_deck",
+      "description": "End-of-term review as slides.",
+      "text": "Make a Populi report: a review of the current term: enrollment, course completions and grades distribution, and notable changes from last term. Deliver it as a slide deck for a meeting. First call populi_report_guide and follow it."
+    }
+  ]
 }
