@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Populi connector for Claude: ask Populi in plain language</title>
+  <meta name="claude:search" content="Landing page for an open-source Claude Desktop extension that connects school staff to the Populi student information system. It explains setup, the approval card that guards every change, what the connector learns, privacy, and how to get a key. Calm, cream and slate design with a mock chat and approval card.">
+  <meta name="description" content="A free, open-source Claude Desktop extension that lets school staff look things up in Populi in plain language, and make changes they approve one by one. Runs on your own computer.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#safe">Safety</a></li>
+          <li><a href="#privacy">Privacy</a></li>
+          <li><a href="guide.html">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div>
+          <p class="eyebrow">For registrars, admissions and office staff</p>
+          <h1 id="hero-title">Ask Populi a question the way you'd ask a colleague.</h1>
+          <p class="lede">This connector lets Claude look things up in your school's Populi for you, and suggest changes that only happen when you press <strong>Apply</strong>.</p>
+          <div class="btn-row">
+            <a class="btn btn-start" href="guide.html">
+              Get started
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-primary" href="https://github.com/Nt-f/populi-connector/releases/latest/download/populi-connector.mcpb">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+              Download
+            </a>
+          </div>
+          <p class="downloads" data-downloads hidden></p>
+          <p class="fineprint">Free and open source. For Claude Desktop. Uses your own Populi API key and runs on your computer, with no server and no sign-up.</p>
+        </div>
+
+        <figure class="mock-figure" aria-labelledby="mock-cap" style="margin:0">
+          <div class="mock">
+            <p class="bubble">Tag Alex Rivera with Scholarship 2027</p>
+            <p class="reply">I found Alex Rivera. Here's the change. Nothing happens until you press Apply.</p>
+            <div class="approval" role="group" aria-label="Example approval card">
+              <div class="tiny">Proposed change · Notes, tags &amp; to-dos</div>
+              <div class="title">Add the tag "Scholarship 2027" to Alex Rivera</div>
+              <p class="record">Record: Alex Rivera (student)</p>
+              <table>
+                <thead><tr><th scope="col">What</th><th scope="col">Now</th><th scope="col">After</th></tr></thead>
+                <tbody>
+                  <tr><td>Tags</td><td class="now"><del>Honors</del></td><td class="after">Honors, Scholarship 2027</td></tr>
+                </tbody>
+              </table>
+              <div class="actions" aria-hidden="true">
+                <span class="fake-btn apply">Apply change</span>
+                <span class="fake-btn cancel">Cancel</span>
+              </div>
+              <p class="note">Only you can press Apply. Claude can't.</p>
+            </div>
+          </div>
+          <figcaption id="mock-cap" class="mock-caption">An example of the approval card. The names are made up.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="band" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="num">How it works</span>
+          <h2 id="how-title">Three steps, then just ask</h2>
+          <p>No new website to learn and nothing to install on a server. If you can use Claude Desktop, you can use this.</p>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Install</h3>
+            <p>Download <code>populi-connector.mcpb</code> and double-click it. Or in Claude Desktop, go to Settings → Extensions → Install extension.</p>
+          </li>
+          <li>
+            <h3>Set up</h3>
+            <p>In a chat, say <span class="quote">"Open Populi setup."</span> A panel opens right in the chat.</p>
+            <p>Enter your school's Populi address, send the ready-made message to your Populi admin, paste the key they send back, and press <strong>Connect</strong>. Then choose what Claude may suggest changing.</p>
+          </li>
+          <li>
+            <h3>Ask</h3>
+            <p class="quote">"Which students in the Fall term have a balance over $500?"</p>
+            <p>For a change, Claude shows a card with exactly what will change. Nothing happens until you press <strong>Apply</strong>.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Safe by design -->
+    <section id="safe" aria-labelledby="safe-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="num">Safe by design</span>
+          <h2 id="safe-title">Looking things up is easy. Changing things takes you.</h2>
+          <p>Student records matter. The connector is built so that nothing in Populi changes without a person seeing it first and saying yes.</p>
+        </div>
+        <div class="grid grid-2 grid-3">
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="14" r="8"/><path d="m20 20 7 7"/></svg>
+            <h3>Reads are open</h3>
+            <p>About 460 documented read routes run right away, so questions get answered without fuss.</p>
+          </article>
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="6" width="22" height="20" rx="3"/><path d="m11 16 4 4 7-8"/></svg>
+            <h3>Edits are only proposed</h3>
+            <p>Claude can suggest a change, never make it. You see the before and after on a card and press Apply.</p>
+            <p>The card uses a one-time code that Claude never sees. It works only for that exact change, for 30 minutes. If there's no card, you're asked yes or no. If neither is possible, edits are refused.</p>
+          </article>
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9h16M8 16h16M8 23h10"/><circle cx="25" cy="23" r="2.5"/></svg>
+            <h3>You choose what's allowed</h3>
+            <p>Edits are grouped by kind. Only notes, tags and to-dos are on at first. Deleting is off. Only the setup panel can change this; Claude can't.</p>
+            <ul class="chips" aria-label="Kinds of edits">
+              <li class="on">Notes, tags, to-dos: on</li>
+              <li>Contact info</li>
+              <li>Person records</li>
+              <li>Admissions</li>
+              <li>Academic</li>
+              <li>Teaching</li>
+              <li>Campus life</li>
+              <li>Financial</li>
+              <li>Deleting: off</li>
+              <li class="never">User accounts, roles, backups: never</li>
+            </ul>
+          </article>
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="16" r="5"/><path d="M16 16h11m-3 0v4m-4-4v3"/></svg>
+            <h3>Your key's roles are the hard limit</h3>
+            <p>Your Populi admin decides which roles your key has. The connector can never do more than the key allows.</p>
+          </article>
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h20l-8 9v7l-4 2v-9z"/></svg>
+            <h3>Checked against the docs, not guessed</h3>
+            <p>Some Populi routes change data even though they look like lookups. So all 699 documented routes are sorted from Populi's own docs. Anything not clearly a read is treated as an edit.</p>
+          </article>
+          <article class="tile">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11l5 5v17H9z"/><path d="M20 5v5h5M13 15h8M13 19h8M13 23h5"/></svg>
+            <h3>No blind retries, and a log</h3>
+            <p>If a change times out or Populi reports an error, it isn't tried again. You're told to check Populi first.</p>
+            <p>Every applied or attempted change is written to an audit log on your computer.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Learns as it goes -->
+    <section id="learns" class="band" aria-labelledby="learns-title">
+      <div class="wrap split">
+        <div class="prose">
+          <span class="num">Learns as it goes</span>
+          <h2 id="learns-title">It gets to know your school</h2>
+          <p>Every school uses Populi a little differently. The connector keeps short notes so it doesn't have to work things out twice.</p>
+          <p>When a call to Populi fails and a corrected one then works, it saves the difference: parameter names and types only, never the values. Notes are scrubbed of emails, phone numbers and SSN-like numbers.</p>
+          <p><strong>Share with colleagues if you like.</strong> Point it at any folder your office already syncs, like OneDrive, Google Drive or a network share. Each computer writes its own file there. Preferences always stay on your computer.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="plain">
+            <caption>What it remembers</caption>
+            <thead>
+              <tr><th scope="col">Kind</th><th scope="col">Example</th><th scope="col">Kept</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Populi quirk</th><td class="eg">"Text filters for people need a type and the text."</td><td>Shared folder if set, else this computer</td></tr>
+              <tr><th scope="row">School glossary</th><td class="eg">"'The fall term' means academic term 812."</td><td>Shared folder if set, else this computer</td></tr>
+              <tr><th scope="row">Your preferences</th><td class="eg">"Show phone numbers with search results."</td><td>This computer only</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- For your Populi admin -->
+    <section id="admins" aria-labelledby="admins-title">
+      <div class="wrap split">
+        <div class="prose">
+          <span class="num">For your Populi admin</span>
+          <h2 id="admins-title">One key per person, with the fewest roles</h2>
+          <p>Populi API v2 doesn't have a "sign in with Populi" button for apps. Access is by API keys, and each key has its own roles. One key per person means Populi's API log shows who did what.</p>
+          <p>You don't need to write the request yourself. The setup panel gives you a message to send to your admin.</p>
+          <p><a href="admins.html">Read the full guide for Populi admins →</a></p>
+        </div>
+        <div>
+          <ol class="admin-steps">
+            <li>In Populi: Account &amp; Settings → (Account) <strong>API</strong> → <strong>Keys</strong> → add a key.</li>
+            <li>Name it <strong>"&lt;Person's name&gt; - Claude"</strong>.</li>
+            <li>Give it the <strong>fewest roles</strong> they need. Read roles are enough for looking things up.</li>
+            <li>Make the person a <strong>Log Viewer</strong> of the key.</li>
+            <li>Send them the token (<code>sk_…</code>) privately.</li>
+          </ol>
+          <div class="callout">
+            <p><strong>Trying it out?</strong> Make the key on your Populi sandbox site. Sandbox keys (<code>sk_sandbox_…</code>) only work there and can't touch live records.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy" class="band" aria-labelledby="privacy-title">
+      <div class="wrap split">
+        <div class="prose">
+          <span class="num">Privacy</span>
+          <h2 id="privacy-title">It stays between you and your Populi</h2>
+          <p>The connector runs on your own computer. There's no server of ours in the middle and no account to create.</p>
+        </div>
+        <ul class="ticks">
+          <li><strong>Local only.</strong> Settings, notes and the audit log live in a folder on your computer.</li>
+          <li><strong>Your key is locked away.</strong> It's kept in the macOS Keychain, Windows DPAPI or the Linux Secret Service. If none is available, it falls back to a file only you can read.</li>
+          <li><strong>Nothing sent elsewhere.</strong> The connector talks only to your school's Populi. What it looks up is shown to Claude in your chat, like anything else you share in a conversation.</li>
+          <li><strong>Shared notes are optional</strong> and go only to a folder you choose.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Open source -->
+    <section id="open-source" class="oss" aria-labelledby="oss-title">
+      <div class="wrap">
+        <span class="num">Open source</span>
+        <h2 id="oss-title">Built in the open, by contributors</h2>
+        <p>The connector is free and open source. You can read every line, check how edits are kept safe, and suggest improvements. Schools that use Populi are warmly invited to report quirks, share fixes and help improve the wording for staff.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="https://github.com/Nt-f/populi-connector">View the source code</a>
+          <a class="btn btn-quiet" href="https://github.com/Nt-f/populi-connector/issues">Report a problem</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic. Populi and Claude are trademarks of their respective owners and are named here only to describe what the connector works with.</p>
+        <p>Made by contributors. Free and open source.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="guide.html">Guide for staff</a></li>
+          <li><a href="admins.html">Guide for Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector/releases/latest/download/populi-connector.mcpb">Download</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

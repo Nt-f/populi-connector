@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Making a key: guide for Populi admins · Populi connector for Claude</title>
+  <meta name="claude:search" content="Step-by-step guide for Populi administrators on creating a personal API key for a staff member to use with the Populi connector for Claude. Covers roles, naming, log viewers, sandbox keys and notes for IT.">
+  <meta name="description" content="How a Populi admin creates an API key for a staff member who wants to use the Populi connector for Claude.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="index.html#safe">Safety</a></li>
+          <li><a href="index.html#privacy">Privacy</a></li>
+          <li><a href="guide.html">Guide</a></li>
+          <li><a href="admins.html" aria-current="page">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="page-title" style="padding-bottom:1.5rem">
+      <div class="wrap" style="display:block">
+        <p class="eyebrow">Guide for Populi admins</p>
+        <h1 id="page-title">Making a key for a colleague</h1>
+        <p class="lede" style="max-width:60ch">Someone at your school wants to use Claude with Populi. They need an API key from you. This takes a few minutes, and you stay in control of what the key can do.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="why-title" style="padding-top:1rem">
+      <div class="wrap split">
+        <div class="prose">
+          <h2 id="why-title">Why a key, and why one per person</h2>
+          <p>Populi API v2 has no "sign in with Populi" for apps. Access is by API keys, and each key has its own roles.</p>
+          <p>Make <strong>one key per person</strong>. Then Populi's API log shows who did what, and you can turn off one person's access without affecting anyone else.</p>
+          <p>The key's roles are the <strong>hard limit</strong>. The connector can never do more than the key allows, whatever the person or Claude asks for.</p>
+        </div>
+        <div class="tile">
+          <h3>What the connector adds on top</h3>
+          <ul class="ticks">
+            <li>Changes are only proposed. The person sees a before/after card and presses Apply.</li>
+            <li>Only notes, tags and to-dos can be proposed at first. Deleting is off.</li>
+            <li>User accounts, roles and backups can never be changed from Claude.</li>
+            <li>Every applied or attempted change goes in an audit log on the person's computer.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="steps-title">
+      <div class="wrap split">
+        <div class="prose">
+          <h2 id="steps-title">Step by step</h2>
+          <ol class="admin-steps">
+            <li>In Populi, go to <strong>Account &amp; Settings</strong> → (Account) <strong>API</strong> → <strong>Keys</strong>, and add a key.</li>
+            <li>Name it <strong>"&lt;Person's name&gt; - Claude"</strong>, for example "Jordan Lee - Claude". The name makes the API log easy to read.</li>
+            <li>Give it the <strong>fewest roles</strong> they need.
+              <ul>
+                <li>For looking things up, a read role such as <em>Staff</em> or <em>Academic Auditor</em> is enough.</li>
+                <li>Add a role that can change records, such as <em>Registrar</em>, only if they'll make changes.</li>
+              </ul>
+            </li>
+            <li>Make the person a <strong>Log Viewer</strong> of the key, so they can see what it did.</li>
+            <li>Copy the token (it starts with <code>sk_</code>) and send it to them <strong>privately</strong>, not in a shared channel.</li>
+          </ol>
+          <div class="callout">
+            <p><strong>Testing first?</strong> Make the key on your Populi <strong>sandbox</strong> site instead. Sandbox keys (<code>sk_sandbox_…</code>) only work there and can't touch live records.</p>
+          </div>
+        </div>
+        <div>
+          <h3 id="msg-title">The message you'll probably receive</h3>
+          <p class="prose" style="color:var(--ink-2)">The setup panel gives staff this text to send you, with their name filled in:</p>
+          <pre class="letter" aria-labelledby="msg-title">Hi, could you create a Populi API key for me to use with Claude?
+
+1. In Populi go to Account &amp; Settings → (Account) API → Keys → Add a key.
+2. Name it: &lt;Your name&gt; - Claude
+3. Give it only the roles I need. For looking things up, a read role such as Staff or Academic Auditor is enough. Only add a role that can change records (e.g. Registrar) if I'll be making changes through Claude.
+4. Add me as a Log Viewer of the key, so I can see what it did.
+5. Copy the key's token (it starts with sk_) and send it to me privately — not in a shared channel.
+
+Thanks!</pre>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="it-title">
+      <div class="wrap split">
+        <div class="prose">
+          <h2 id="it-title">Notes for IT</h2>
+          <p>The connector is a Claude Desktop extension (<code>.mcpb</code>). It runs on the person's computer and talks only to your school's Populi, using Populi API v2. There is no server and no account.</p>
+          <p>The key is stored in the macOS Keychain, Windows DPAPI or the Linux Secret Service, falling back to a file only that user can read.</p>
+        </div>
+        <div class="prose">
+          <p>Settings, learned notes and the audit log (<code>audit-log.jsonl</code>) are kept in:</p>
+          <ul>
+            <li>macOS: <code>~/Library/Application Support/Populi Connector</code></li>
+            <li>Windows: <code>%APPDATA%\Populi Connector</code></li>
+            <li>Linux: <code>~/.config/populi-connector</code></li>
+          </ul>
+          <p>Writes that time out or hit a server error are never retried automatically. The source code is open for review.
+            <a href="https://github.com/Nt-f/populi-connector">Read the source</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic. Populi and Claude are trademarks of their respective owners and are named here only to describe what the connector works with.</p>
+        <p>Made by contributors. Free and open source.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector/releases/latest/download/populi-connector.mcpb">Download</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

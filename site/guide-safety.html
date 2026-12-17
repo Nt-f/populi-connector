@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safety and privacy · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: safety and privacy. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html">Start here</a></li><li><a href="guide-install.html">Install</a></li><li><a href="guide-key.html">Getting a key</a></li><li><a href="guide-examples.html">What you can ask</a></li><li><a href="guide-safety.html" aria-current="page">Safety and privacy</a></li><li><a href="guide-troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="safety-and-privacy">Safety and privacy</h1>
+<p>This page explains, in plain words, how the connector keeps your Populi
+records safe, what it stores, and where. It&#39;s worth a read before you start,
+and it&#39;s a good page to share with whoever looks after data protection at
+your school.</p>
+<blockquote>
+<p>The Populi connector is independent, open-source software. It is not made,
+endorsed or supported by Populi or by Anthropic. Because it&#39;s open source,
+anyone can read its code to check what this page says.</p>
+</blockquote>
+<hr>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#the-big-picture">The big picture</a></li>
+<li><a href="#what-it-cant-do">What it can&#39;t do</a></li>
+<li><a href="#how-approvals-work">How approvals work</a></li>
+<li><a href="#which-kinds-of-changes-are-allowed">Which kinds of changes are allowed</a></li>
+<li><a href="#the-change-log">The change log</a></li>
+<li><a href="#where-your-key-is-kept">Where your key is kept</a></li>
+<li><a href="#where-your-data-goes">Where your data goes</a></li>
+<li><a href="#what-it-learns">What it learns</a></li>
+<li><a href="#sharing-what-it-learns-with-colleagues">Sharing what it learns with colleagues</a></li>
+<li><a href="#removing-it-completely">Removing it completely</a></li>
+</ul>
+<hr>
+<h2 id="the-big-picture">The big picture</h2>
+<ul>
+<li><strong>It runs on your computer.</strong> There&#39;s no company server in the middle.
+The connector talks straight to your school&#39;s Populi.</li>
+<li><strong>It uses your own key.</strong> Your key&#39;s Populi roles decide what it can see
+and change, the same as your Populi account does.</li>
+<li><strong>Looking things up happens right away.</strong> Changing things never does. You
+see every change first and press <strong>Apply</strong> yourself.</li>
+<li><strong>It has two locks on changes.</strong> Your key&#39;s Populi roles are the first
+lock. The connector&#39;s own settings are the second. A change has to pass
+both.</li>
+</ul>
+<hr>
+<h2 id="what-it-can39t-do">What it can&#39;t do</h2>
+<ul>
+<li><strong>It can&#39;t make a change without you.</strong> The AI can only <em>propose</em> a
+change. Only your press of <strong>Apply</strong> on the card makes it happen. (Details
+<a href="#how-approvals-work">below</a>.)</li>
+<li><strong>It can&#39;t do more than your key allows.</strong> If your key&#39;s roles don&#39;t
+allow something, Populi says no, whatever the connector&#39;s settings are.</li>
+<li><strong>It can never change user accounts, roles or backups.</strong> Creating,
+blocking or deleting Populi user accounts, changing anyone&#39;s roles, and
+requesting backups are always blocked. Do those in Populi itself.</li>
+<li><strong>It can&#39;t change its own settings.</strong> Only the setup panel can switch
+kinds of changes on or off. The AI can&#39;t do it for you, even if you ask
+it in the chat.</li>
+<li><strong>It won&#39;t delete things unless you&#39;ve allowed it.</strong> Deleting and removing
+records is off from the start. (Removing a tag is the one exception: it&#39;s
+part of &quot;Notes, tags and to-dos&quot;.)</li>
+<li><strong>It won&#39;t run a change disguised as a look-up.</strong> Some Populi requests
+that look like reading actually change data (for example, adding a tag).
+The connector sorts every Populi request using Populi&#39;s own documentation,
+and anything it can&#39;t positively confirm as read-only is treated as a
+change. New, unfamiliar kinds of change are blocked until the connector
+is updated.</li>
+<li><strong>It won&#39;t send your key anywhere but Populi.</strong> It only connects to
+Populi web addresses (ending in <code>populiweb.com</code> or <code>populi.co</code>).</li>
+<li><strong>It won&#39;t blindly retry a change.</strong> If Populi doesn&#39;t answer clearly
+while making a change (for example, the connection drops), the connector
+doesn&#39;t try again, because the change might already have gone through.
+It tells you to check Populi first.</li>
+</ul>
+<hr>
+<h2 id="how-approvals-work">How approvals work</h2>
+<p>When the AI wants to change something, an <strong>approval card</strong> appears in the
+chat. It shows:</p>
+<ul>
+<li>what kind of change it is (for example <em>Proposed change · Notes, tags and
+to-dos</em>);</li>
+<li>one plain sentence saying what will happen;</li>
+<li>whose record it is, for example <em>Record: Sarah Cohen (Populi id 12345)</em>;</li>
+<li>where: a <strong>Sandbox</strong> label or a <strong>Live Populi</strong> label, plus <em>&quot;This changes
+your live Populi.&quot;</em> for live changes;</li>
+<li>each field, with what it is now and what it will be after;</li>
+<li>for deletions, a warning: <em>&quot;This removes something from Populi. It may
+not be possible to undo.&quot;</em>, and the button says <strong>Yes, remove it</strong>;</li>
+<li><strong>Technical details</strong>, if you or your admin want to see the exact request.</li>
+</ul>
+<p>Press <strong>Apply change</strong> to make the change, or <strong>Cancel</strong> to drop it. The
+card then shows the result.</p>
+<p>Some protections work behind the scenes:</p>
+<ul>
+<li><strong>The AI never holds the &quot;Apply&quot; button.</strong> The card gets a one-time
+approval code that is never shown to the AI. The code only works for the
+exact change on the card. If anything about the change were different,
+the code wouldn&#39;t work.</li>
+<li><strong>Proposals expire after 30 minutes</strong>, so you never approve an old,
+out-of-date preview.</li>
+<li><strong>Settings are checked again when you press Apply.</strong> If you switched that
+kind of change off in the meantime, it isn&#39;t made.</li>
+<li><strong>Each change is approved separately.</strong> If you ask to tag 20 students, you
+get 20 cards.</li>
+</ul>
+<p>In apps that can&#39;t show the card, the connector shows the same details as a
+yes/no question instead, if the app supports that. If it can do neither,
+changes are refused. See <a href="guide-install.html#which-app-should-i-use">Installing it</a>.</p>
+<hr>
+<h2 id="which-kinds-of-changes-are-allowed">Which kinds of changes are allowed</h2>
+<p>In the setup panel, under <strong>What Claude may suggest changing</strong>, you choose
+which kinds of changes the AI may propose:</p>
+<table>
+<thead>
+<tr>
+<th>Kind of change</th>
+<th>Covers</th>
+<th>Starts</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Notes, tags and to-dos</strong></td>
+<td>Notes on people and organizations, tagging and untagging, creating and completing to-dos</td>
+<td><strong>On</strong></td>
+</tr>
+<tr>
+<td>Contact information</td>
+<td>Addresses, phone numbers, email addresses, relationships, organization contacts</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Person records</td>
+<td>Creating or updating people, custom fields, citizenship, race/ethnicity, communication plans, holds and discipline</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Admissions</td>
+<td>Inquiries, leads, applications, form responses, test scores</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Academic records</td>
+<td>Enrollments, final grades, transfer credits, programs, degrees, specializations, honors, advisors, campuses</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Courses and teaching</td>
+<td>Assignments and their grades, attendance, course schedules, lessons, links, bulletin posts, calendar, library</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Campus life</td>
+<td>Room plans and meal plans</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>Financial and financial aid</td>
+<td>Charges, payments, transactions, invoices, tuition schedules, payment plans, aid awards and disbursements, donations</td>
+<td>Off</td>
+</tr>
+<tr>
+<td><strong>Deleting and removing records</strong></td>
+<td>Any deletion or removal, in the kinds you&#39;ve switched on</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>User accounts, roles and backups</td>
+<td>Always blocked</td>
+<td>Always off</td>
+</tr>
+</tbody></table>
+<p>A good rule: <strong>switch on only what you do every week.</strong> You can switch
+things on for a task and off again afterwards.</p>
+<p>These settings are for your computer only. They don&#39;t affect colleagues.</p>
+<hr>
+<h2 id="the-change-log">The change log</h2>
+<p>Every change made or attempted through the connector is written to a log
+file on your computer, called <code>audit-log.jsonl</code>, in the connector&#39;s settings
+folder:</p>
+<table>
+<thead>
+<tr>
+<th>Computer</th>
+<th>Settings folder</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Mac</td>
+<td><code>~/Library/Application Support/Populi Connector</code> (in your home folder)</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%APPDATA%\Populi Connector</code> (paste that into File Explorer&#39;s address bar)</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><code>~/.config/populi-connector</code></td>
+</tr>
+</tbody></table>
+<p>Each entry records the date and time, your name (if you gave one in setup),
+the Populi address, sandbox or live, what was done, the result, and what the
+record looked like before.</p>
+<p>That means <strong>the log contains student information</strong>. The connector keeps
+it on your computer and doesn&#39;t upload it anywhere (though if you ask the AI
+about recent changes, it sees the summaries). Treat it with the same care as any
+other student records on your computer.</p>
+<p>To see it without opening the file, ask: <em>&quot;What changes have I made through
+the connector recently?&quot;</em></p>
+<p>Populi keeps its own API log too, which your admin (and you, if you&#39;re a
+Log Viewer of your key) can see in Populi.</p>
+<hr>
+<h2 id="where-your-key-is-kept">Where your key is kept</h2>
+<p>When you paste your key into the setup panel, it&#39;s stored in your computer&#39;s
+own secure storage:</p>
+<ul>
+<li><strong>Mac:</strong> the Keychain</li>
+<li><strong>Windows:</strong> encrypted for your Windows account</li>
+<li><strong>Linux:</strong> the system keyring</li>
+</ul>
+<p>If none of these is available, it&#39;s saved in a file in the settings folder
+that only your user account can read. The setup panel tells you which one
+was used.</p>
+<p>The key is only ever sent to your school&#39;s Populi address.</p>
+<p><strong>In apps without the setup panel</strong>, you put the key in the app&#39;s own MCP
+settings instead (see <a href="guide-install.html">Installing it</a>). There it&#39;s usually saved
+in plain text in that app&#39;s configuration file. Keep that file private.</p>
+<hr>
+<h2 id="where-your-data-goes">Where your data goes</h2>
+<p>&quot;Runs on your computer&quot; is true, but it&#39;s worth being clear about one thing:</p>
+<p><strong>When you ask a question, the Populi data needed to answer it is shown to
+the AI app you&#39;re using</strong>, so that it can read it and answer you. With
+Claude Desktop, that means it&#39;s sent to Anthropic as part of your chat, the
+same as anything else you type or paste into a chat. With another app, it
+goes to that app&#39;s AI provider. With a model running on your own computer
+(like in LM Studio), it stays on your computer.</p>
+<p>So:</p>
+<ul>
+<li><strong>Follow your school&#39;s rules</strong> on using AI tools with student records.
+If you&#39;re not sure what they are, ask before you start.</li>
+<li><strong>Ask for what you need.</strong> &quot;How many students have a balance over $500?&quot;
+shares less than &quot;Show me everyone&#39;s full financial history&quot;.</li>
+<li>Your AI app&#39;s own settings (for example, chat history and data retention)
+apply to these chats like any other.</li>
+</ul>
+<p><strong>Files</strong> that Populi sends back, such as transcript PDFs and CSV reports,
+are saved on your computer in <strong>Downloads → Populi</strong>. They contain student
+information, so tidy them up when you&#39;re done.</p>
+<hr>
+<h2 id="what-it-learns">What it learns</h2>
+<p>To get better over time, the connector keeps short notes of three kinds:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Example</th>
+<th>Where it&#39;s kept</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>API tips</strong> (how Populi&#39;s API behaves)</td>
+<td>&quot;To search people by name, use this kind of filter&quot;</td>
+<td>The shared folder if you set one, otherwise your computer</td>
+</tr>
+<tr>
+<td><strong>School words</strong> (glossary)</td>
+<td>&quot;&#39;The fall term&#39; means Fall 2027&quot;</td>
+<td>The shared folder if you set one, otherwise your computer</td>
+</tr>
+<tr>
+<td><strong>Your preferences</strong></td>
+<td>&quot;Show phone numbers with search results&quot;</td>
+<td>Your computer only, never shared</td>
+</tr>
+</tbody></table>
+<p>How it protects these notes:</p>
+<ul>
+<li><strong>Notes are not meant for student information.</strong> The AI is told never to
+save students&#39; personal details (names with grades, emails, phone
+numbers, ID numbers, birthdates) in notes.</li>
+<li><strong>An automatic filter</strong> removes email addresses, phone numbers and
+numbers that look like Social Security numbers from every note before
+it&#39;s saved.</li>
+<li><strong>Automatic fixes save shapes, not values.</strong> When a request fails and a
+corrected one works, the connector saves the parameter names and types
+only, never the names or numbers you searched for.</li>
+</ul>
+<p>The filter can&#39;t catch everything. For example, it can&#39;t tell a student&#39;s
+name from a program&#39;s name. So now and then, ask <em>&quot;What do you remember?&quot;</em>,
+and ask it to forget anything that shouldn&#39;t be there: <em>&quot;Forget that
+note.&quot;</em></p>
+<p>The notes are kept in a <code>knowledge</code> folder inside the settings folder (or
+in the shared folder).</p>
+<hr>
+<h2 id="sharing-what-it-learns-with-colleagues">Sharing what it learns with colleagues</h2>
+<p>This is <strong>optional</strong>. In the setup panel, under <strong>Share what Claude learns
+(optional)</strong>, you can enter a folder that your colleagues can also reach,
+such as a folder in OneDrive, Google Drive, Dropbox, or on a network drive.</p>
+<ul>
+<li>Each computer writes its own file in that folder (named
+<code>notes-</code> followed by a code), so two people never write to the same file
+at once. Everyone reads everyone&#39;s notes.</li>
+<li>Only <strong>API tips</strong> and <strong>school words</strong> are shared. <strong>Personal preferences
+always stay on your computer.</strong></li>
+<li>No keys, settings or change logs go into the shared folder.</li>
+<li>If the folder can&#39;t be reached (say, you&#39;re offline), notes are kept on
+your computer until it&#39;s back.</li>
+</ul>
+<p>Choosing a folder:</p>
+<ul>
+<li><strong>Use a staff-only folder.</strong> Anyone who can open the folder can read the
+notes.</li>
+<li><strong>Share it only with people you trust.</strong> Notes from colleagues guide how
+the AI understands your school&#39;s words, so a wrong note affects everyone.
+If you spot one, ask the AI to forget it.</li>
+<li>Leave the box empty to keep everything on your own computer.</li>
+</ul>
+<hr>
+<h2 id="removing-it-completely">Removing it completely</h2>
+<ol>
+<li><strong>Remove your key:</strong> type <strong>Open Populi setup</strong> and click <strong>Remove key</strong>.
+This deletes the key from your computer&#39;s secure storage.</li>
+<li><strong>Uninstall the extension:</strong> in Claude Desktop, go to the
+<strong>Extensions</strong> settings, find <strong>Populi</strong>, and remove it. (In other apps,
+delete the <code>populi</code> entry from the app&#39;s MCP settings, including any key
+you put there.)</li>
+<li><strong>Delete the settings folder</strong> (paths <a href="#the-change-log">above</a>). It
+holds your settings, the change log and the notes, and it&#39;s kept when you
+uninstall, so that updates don&#39;t lose anything.</li>
+<li><strong>Delete downloaded files</strong> in <strong>Downloads → Populi</strong> if you no longer
+need them.</li>
+<li><strong>Shared folder:</strong> if you used one, delete your own <code>notes-...</code> file
+from it, if your colleagues agree. (Ask before deleting other people&#39;s
+files.)</li>
+<li><strong>Ask your Populi admin to delete your key</strong> in Populi. This is the step
+that really switches off access, wherever the key might be.</li>
+</ol>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

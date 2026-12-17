@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When something goes wrong · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: troubleshooting. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html">Start here</a></li><li><a href="guide-install.html">Install</a></li><li><a href="guide-key.html">Getting a key</a></li><li><a href="guide-examples.html">What you can ask</a></li><li><a href="guide-safety.html">Safety and privacy</a></li><li><a href="guide-troubleshooting.html" aria-current="page">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="when-something-goes-wrong">When something goes wrong</h1>
+<p>Most problems have a simple fix. Find the message you saw below.</p>
+<p>The AI often passes these messages on in its own words, so what you see may
+not match word for word. Look for the closest one. If you want the exact
+message, ask: <em>&quot;What exactly did Populi say?&quot;</em></p>
+<hr>
+<h2 id="contents">Contents</h2>
+<p><strong>Setting up</strong></p>
+<ul>
+<li><a href="#nothing-happens-when-i-say-open-populi-setup">Nothing happens when I say &quot;Open Populi setup&quot;</a></li>
+<li><a href="#populi-isnt-set-up-yet--no-api-key-is-saved">Populi isn&#39;t set up yet / No API key is saved</a></li>
+<li><a href="#that-doesnt-look-like-a-populi-api-key">That doesn&#39;t look like a Populi API key</a></li>
+<li><a href="#that-isnt-a-populi-address">That isn&#39;t a Populi address</a></li>
+<li><a href="#populi-didnt-accept-the-api-key">Populi didn&#39;t accept the API key</a></li>
+<li><a href="#sandbox-and-live-mixed-up">Sandbox and live mixed up</a></li>
+<li><a href="#the-shared-folder-cant-be-found">The shared folder can&#39;t be found</a></li>
+</ul>
+<p><strong>Looking things up</strong></p>
+<ul>
+<li><a href="#this-api-key-isnt-allowed-to-do-that">This API key isn&#39;t allowed to do that</a></li>
+<li><a href="#not-found-in-populi">Not found in Populi</a></li>
+<li><a href="#populi-is-busy-too-many-requests">Populi is busy (too many requests)</a></li>
+<li><a href="#its-slow">It&#39;s slow</a></li>
+<li><a href="#showing-only-some-of-the-records">Showing only some of the records</a></li>
+<li><a href="#couldnt-reach-populi--server-error">Couldn&#39;t reach Populi / server error</a></li>
+<li><a href="#the-answer-looks-wrong">The answer looks wrong</a></li>
+<li><a href="#where-did-my-file-go">Where did my file go?</a></li>
+</ul>
+<p><strong>Making changes</strong></p>
+<ul>
+<li><a href="#edits-are-switched-off">Edits are switched off</a></li>
+<li><a href="#deleting-is-switched-off">Deleting is switched off</a></li>
+<li><a href="#cant-be-made-from-claude">Can&#39;t be made from Claude</a></li>
+<li><a href="#this-app-cant-show-the-approval-card">This app can&#39;t show the approval card</a></li>
+<li><a href="#the-proposal-expired--is-no-longer-available">The proposal expired / is no longer available</a></li>
+<li><a href="#no-clear-answer-from-populi-the-change-may-or-may-not-have-been-made">No clear answer from Populi: the change may or may not have been made</a></li>
+<li><a href="#the-ai-says-it-made-a-change-but-i-didnt-press-apply">The AI says it made a change, but I didn&#39;t press Apply</a></li>
+</ul>
+<p><strong>Still stuck?</strong> <a href="#getting-more-help">Getting more help</a></p>
+<hr>
+<h2 id="setting-up">Setting up</h2>
+<h3 id="nothing-happens-when-i-say-quotopen-populi-setupquot">Nothing happens when I say &quot;Open Populi setup&quot;</h3>
+<ul>
+<li><strong>Check the extension is installed and switched on.</strong> In Claude Desktop,
+open the <strong>Extensions</strong> settings and look for <strong>Populi</strong>. See
+<a href="guide-install.html#claude-desktop-mac-and-windows-recommended">Installing it</a>.</li>
+<li><strong>Start a new chat.</strong> Extensions are picked up in new chats.</li>
+<li><strong>Quit and reopen Claude Desktop</strong> (fully quit, not just close the window).</li>
+<li><strong>Are you in a browser?</strong> Claude on the web can&#39;t run the connector. Use
+the Claude Desktop app.</li>
+<li><strong>Using another app?</strong> It may not support the setup panel. Set up with
+<code>POPULI_SITE</code> and <code>POPULI_API_KEY</code> instead. See
+<a href="guide-install.html#which-app-should-i-use">Installing it</a>.</li>
+</ul>
+<h3 id="populi-isn39t-set-up-yet-no-api-key-is-saved">Populi isn&#39;t set up yet / No API key is saved</h3>
+<blockquote>
+<p><em>Populi isn&#39;t set up yet. Ask Claude to open the Populi setup.</em></p>
+<p><em>No API key is saved for Populi yet. Ask Claude to open the Populi setup.</em></p>
+</blockquote>
+<p>The connector doesn&#39;t know your school&#39;s address or your key yet. Type
+<strong>Open Populi setup</strong>, fill in both, and press <strong>Connect</strong>. No key
+yet? See <a href="guide-key.html">Getting your API key</a>.</p>
+<h3 id="that-doesn39t-look-like-a-populi-api-key">That doesn&#39;t look like a Populi API key</h3>
+<blockquote>
+<p><em>That doesn&#39;t look like a Populi API key. Keys start with sk_ (sandbox
+keys with sk_sandbox_).</em></p>
+</blockquote>
+<ul>
+<li>Copy the key again. Make sure you got the whole thing, with no spaces or
+line breaks in the middle.</li>
+<li>Make sure it&#39;s the key&#39;s <strong>token</strong> (starts with <code>sk_</code>), not the key&#39;s name
+or ID number.</li>
+</ul>
+<p>If the panel says <em>&quot;Enter your school&#39;s Populi address first.&quot;</em>, fill in
+the address box and then paste the key.</p>
+<h3 id="that-isn39t-a-populi-address">That isn&#39;t a Populi address</h3>
+<blockquote>
+<p><em>… isn&#39;t a Populi address. It usually looks like yourschool.populiweb.com.</em></p>
+</blockquote>
+<p>Sign in to Populi in your web browser and copy the address from the address
+bar. Only Populi addresses (ending in <code>populiweb.com</code> or <code>populi.co</code>) are
+accepted. This is a safety feature: your key is never sent anywhere else.</p>
+<h3 id="populi-didn39t-accept-the-api-key">Populi didn&#39;t accept the API key</h3>
+<blockquote>
+<p><em>Populi didn&#39;t accept the API key (…). It may have been revoked or
+mistyped: open the Populi setup.</em></p>
+</blockquote>
+<p>Populi doesn&#39;t recognise the key. Common reasons:</p>
+<ol>
+<li><strong>The key was mistyped or cut short.</strong> Paste it again in the setup
+panel.</li>
+<li><strong>The key and the address don&#39;t match.</strong> A sandbox key (<code>sk_sandbox_…</code>)
+only works on your sandbox site, and a live key only works on your live
+site. See <a href="#sandbox-and-live-mixed-up">Sandbox and live mixed up</a>.</li>
+<li><strong>The key was deleted or changed in Populi.</strong> Ask your Populi admin to
+check it, or make you a new one.</li>
+</ol>
+<h3 id="sandbox-and-live-mixed-up">Sandbox and live mixed up</h3>
+<p>There isn&#39;t a special message for this. It shows up as
+<a href="#populi-didnt-accept-the-api-key">Populi didn&#39;t accept the API key</a>.</p>
+<ul>
+<li><strong>Sandbox key</strong> (starts with <code>sk_sandbox_</code>) → use your <strong>sandbox</strong> address.</li>
+<li><strong>Live key</strong> (starts with <code>sk_</code> but not <code>sk_sandbox_</code>) → use your <strong>live</strong>
+address.</li>
+</ul>
+<p>Open the setup panel, check the address matches your key, paste the key
+again, and press <strong>Save and test</strong> (or <strong>Connect</strong>). When it works, the panel tells you which one you&#39;re connected
+to: <em>&quot;Connected to a SANDBOX copy of Populi…&quot;</em> or <em>&quot;Connected to your LIVE
+Populi.&quot;</em></p>
+<p>Not sure which address is your sandbox? Sign in to the sandbox in your
+browser and copy the address from there, or ask your Populi admin.</p>
+<h3 id="the-shared-folder-can39t-be-found">The shared folder can&#39;t be found</h3>
+<blockquote>
+<p><em>Can&#39;t find the folder &quot;…&quot;. Check the path, or leave it empty to keep
+learnings on this computer only.</em></p>
+<p><em>That folder can&#39;t be found right now; notes are kept on this computer
+until it&#39;s back.</em></p>
+</blockquote>
+<ul>
+<li>Check the folder exists, and that your shared drive (OneDrive, Google
+Drive, network drive…) is connected and synced on this computer.</li>
+<li>Copy the folder&#39;s full path from your file manager rather than typing it.</li>
+<li>If the drive is only temporarily offline, you don&#39;t need to do anything.
+Notes are kept on your computer until it&#39;s back.</li>
+</ul>
+<hr>
+<h2 id="looking-things-up">Looking things up</h2>
+<h3 id="this-api-key-isn39t-allowed-to-do-that">This API key isn&#39;t allowed to do that</h3>
+<blockquote>
+<p><em>This API key isn&#39;t allowed to do that (…). Its Populi roles don&#39;t cover
+this; ask your Populi admin if you need it.</em></p>
+</blockquote>
+<p>Your key doesn&#39;t have a Populi role that allows this. This is Populi&#39;s own
+protection working as it should.</p>
+<ul>
+<li>If you need it for your job, ask your Populi admin to add the right role
+to your key. The AI can tell you which roles allow it: ask <em>&quot;Which Populi
+roles would let me do that?&quot;</em> (also see the
+<a href="guide-key.html#choosing-roles-the-fewest-that-do-the-job">roles table</a>).</li>
+<li>The connector remembers that your key was refused, so it won&#39;t keep
+trying the same thing.</li>
+</ul>
+<h3 id="not-found-in-populi">Not found in Populi</h3>
+<blockquote>
+<p><em>Not found in Populi (…).</em></p>
+</blockquote>
+<p>The record doesn&#39;t exist, or the AI used the wrong ID. Try again with more
+detail: the person&#39;s full name, their student ID, or the exact course code
+and term.</p>
+<h3 id="populi-is-busy-too-many-requests">Populi is busy (too many requests)</h3>
+<blockquote>
+<p><em>Populi is busy (too many requests). Wait a minute and try again.</em></p>
+</blockquote>
+<p>Populi allows each key about 50 requests a minute. The connector already
+spaces out its requests and, when Populi says &quot;slow down&quot;, waits just over
+a minute and tries again on its own, up to three times. If you still see
+this message:</p>
+<ul>
+<li>wait a minute or two and ask again;</li>
+<li>ask for a smaller report (one program, one course, fewer details);</li>
+<li>remember that your key&#39;s limit is shared with anything else using the
+same key.</li>
+</ul>
+<h3 id="it39s-slow">It&#39;s slow</h3>
+<p>That&#39;s normal for big reports. To stay within Populi&#39;s limit, the connector
+makes a little under one request a second. A report that needs many
+pages of data, or details for many people, can take a few minutes.</p>
+<p>To speed things up:</p>
+<ul>
+<li>narrow it down (a term, a program, a date range);</li>
+<li>ask only for the details you need;</li>
+<li>for big school-wide reports, use a saved
+<a href="guide-examples.html#saved-data-slicer-reports">Data Slicer report</a>, which Populi
+prepares in one go.</li>
+</ul>
+<h3 id="showing-only-some-of-the-records">Showing only some of the records</h3>
+<blockquote>
+<p><em>[Showing 120 of 800 records here; narrow with a filter, or use fewer
+expands.]</em></p>
+<p><em>[Cut off: the answer was very long. Ask for less (fewer expands, a
+filter).]</em></p>
+</blockquote>
+<p>The answer was too long to pass to the AI in one go, so it got only part of
+it. One request also fetches at most 10 pages (2,000 records). Ask for
+less: a smaller group, fewer details per person, or a count instead of a
+full list. For full exports, ask for a Data Slicer report as a CSV file.</p>
+<p><strong>Always check totals in important reports.</strong> If a count seems low, ask
+<em>&quot;Did you get all the records, or only some?&quot;</em></p>
+<h3 id="couldn39t-reach-populi-server-error">Couldn&#39;t reach Populi / server error</h3>
+<blockquote>
+<p><em>Couldn&#39;t reach Populi (…).</em></p>
+<p><em>Populi had a server error (HTTP 500). Try again in a minute.</em></p>
+</blockquote>
+<ul>
+<li>Check your internet connection.</li>
+<li>Check that you can open Populi in your browser.</li>
+<li>If Populi itself is having trouble, wait a few minutes and try again.</li>
+</ul>
+<h3 id="the-answer-looks-wrong">The answer looks wrong</h3>
+<p>The AI can misunderstand a question or misread data. When something looks
+off:</p>
+<ul>
+<li>Ask it to show where the number came from: <em>&quot;Which Populi data did you
+use for that?&quot;</em></li>
+<li>Be more specific about the term, program or course.</li>
+<li>Check whether it used one of your school words wrongly: <em>&quot;What do you
+remember about &#39;the fall term&#39;?&quot;</em> Then fix or forget the note.</li>
+<li>For anything important, check in Populi itself.</li>
+</ul>
+<h3 id="where-did-my-file-go">Where did my file go?</h3>
+<blockquote>
+<p><em>Populi returned a file. Saved to: …</em></p>
+</blockquote>
+<p>Transcript PDFs, reports and other files are saved in your <strong>Downloads</strong>
+folder, in a folder called <strong>Populi</strong>. The message gives the exact file
+name.</p>
+<hr>
+<h2 id="making-changes">Making changes</h2>
+<h3 id="edits-are-switched-off">Edits are switched off</h3>
+<blockquote>
+<p><em>&quot;Contact information&quot; edits are switched off in this connector&#39;s setup.
+The person can switch them on in the Populi setup panel (ask Claude to
+&quot;open Populi setup&quot;) if their role allows it.</em></p>
+</blockquote>
+<p>(The kind of change in quotes will vary.) Only <strong>Notes, tags and to-dos</strong>
+is on from the start. To allow another kind:</p>
+<ol>
+<li>Type <strong>Open Populi setup</strong>.</li>
+<li>Under <strong>What Claude may suggest changing</strong>, switch on the kind you need.</li>
+<li>Ask again.</li>
+</ol>
+<p>Your key still needs a Populi role that allows the change. If the app you
+use has no setup panel, the allowed kinds can&#39;t be changed there. Use Claude
+Desktop for those changes, or make them in Populi.</p>
+<h3 id="deleting-is-switched-off">Deleting is switched off</h3>
+<blockquote>
+<p><em>Deleting or removing records is switched off in this connector&#39;s setup.
+It can be switched on in the Populi setup panel.</em></p>
+</blockquote>
+<p>Deleting is off by default, to be safe. If you really need it, switch on
+<strong>Deleting and removing records</strong> in the setup panel, and consider
+switching it off again when you&#39;re done. Removing a tag doesn&#39;t need this.</p>
+<h3 id="can39t-be-made-from-claude">Can&#39;t be made from Claude</h3>
+<blockquote>
+<p><em>&quot;User accounts, roles and backups&quot; changes can&#39;t be made from Claude. Do
+them in Populi itself.</em></p>
+</blockquote>
+<p>These can never be done through the connector, on purpose. Use Populi
+directly.</p>
+<h3 id="this-app-can39t-show-the-approval-card">This app can&#39;t show the approval card</h3>
+<blockquote>
+<p><em>This Claude app can&#39;t show the approval card, so edits can&#39;t be made
+here. Use Claude Desktop, or make the change in Populi.</em></p>
+</blockquote>
+<p>The app you&#39;re using can&#39;t show the approval card or ask you a yes/no
+question, so the connector won&#39;t make changes there. Looking things up
+still works. Use Claude Desktop for changes, or make them in Populi.</p>
+<h3 id="the-proposal-expired-is-no-longer-available">The proposal expired / is no longer available</h3>
+<blockquote>
+<p><em>This proposal expired (30 minutes). Ask Claude to propose it again so the
+preview is current.</em></p>
+<p><em>This change is no longer available (Claude was restarted or it was
+already handled). Ask Claude to propose it again.</em></p>
+<p><em>This card can&#39;t apply changes (it was reopened). Ask Claude to propose
+the change again.</em></p>
+</blockquote>
+<p>Approval cards only work for 30 minutes, and only in the chat where they
+were made, while Claude stays open. That way you never approve an old
+preview. Just ask: <em>&quot;Please propose that change again.&quot;</em></p>
+<h3 id="no-clear-answer-from-populi-the-change-may-or-may-not-have-been-made">No clear answer from Populi: the change may or may not have been made</h3>
+<blockquote>
+<p><em>No clear answer from Populi (…). The change may or may not have been
+made: check Populi before trying again.</em></p>
+<p><em>Populi had a server error (HTTP 500). The change may or may not have been
+made: check Populi before trying again.</em></p>
+</blockquote>
+<p>The connection dropped or Populi had a problem while making the change. The
+change might have gone through, or it might not. The connector doesn&#39;t
+retry on its own, so you don&#39;t end up with the same note twice or a
+doubled charge.</p>
+<ol>
+<li><strong>Check Populi first.</strong> Open the record in Populi and see whether the
+change is there.</li>
+<li>If it&#39;s there, you&#39;re done.</li>
+<li>If it isn&#39;t, ask the AI to propose the change again.</li>
+</ol>
+<p>The change log records these as &quot;uncertain&quot;.</p>
+<h3 id="the-ai-says-it-made-a-change-but-i-didn39t-press-apply">The AI says it made a change, but I didn&#39;t press Apply</h3>
+<p>The AI isn&#39;t supposed to say this. Only the card can confirm a change. To
+check:</p>
+<ul>
+<li>look at the card in the chat: it shows the result;</li>
+<li>ask <em>&quot;Did that change get applied?&quot;</em> or <em>&quot;What changes have I made
+recently?&quot;</em>;</li>
+<li>or check the record in Populi.</li>
+</ul>
+<p>Without your <strong>Apply</strong> (or your &quot;yes&quot; in apps without the card), the
+connector doesn&#39;t make the change. If you ever see a change you didn&#39;t
+approve, tell your Populi admin, who can check Populi&#39;s API log for your
+key.</p>
+<hr>
+<h2 id="getting-more-help">Getting more help</h2>
+<p>When you ask for help (from your IT person, your Populi admin, or the
+project), it helps to share:</p>
+<ul>
+<li>which app you use (for example Claude Desktop on Windows) and its version;</li>
+<li>the exact message you saw;</li>
+<li>what you asked for.</li>
+</ul>
+<p><strong>Never share your API key</strong>, not even with someone helping you. If someone
+needs to test, your admin can make them their own key.</p>
+<p>People who help with technical problems may also want:</p>
+<ul>
+<li>Claude Desktop&#39;s logs: <code>~/Library/Logs/Claude</code> on Mac,
+<code>%LOCALAPPDATA%\Claude\logs</code> on Windows;</li>
+<li>the change log, <code>audit-log.jsonl</code>, in the
+<a href="guide-safety.html#the-change-log">settings folder</a>. It contains
+student information, so only share it with someone at your school who is
+allowed to see it.</li>
+</ul>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

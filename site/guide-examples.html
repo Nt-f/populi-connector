@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What you can ask · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: what you can ask. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html">Start here</a></li><li><a href="guide-install.html">Install</a></li><li><a href="guide-key.html">Getting a key</a></li><li><a href="guide-examples.html" aria-current="page">What you can ask</a></li><li><a href="guide-safety.html">Safety and privacy</a></li><li><a href="guide-troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="what-you-can-ask">What you can ask</h1>
+<p>You talk to the connector in everyday language, the way you&#39;d ask a
+colleague who knows Populi well. This page has lots of examples to get you
+started, grouped by the kind of work you do.</p>
+<h2 id="how-to-read-this-page">How to read this page</h2>
+<p>Each example says:</p>
+<ul>
+<li><strong>Look-up</strong> or <strong>Approval card</strong>.<ul>
+<li>A <strong>look-up</strong> runs right away. Nothing in Populi changes.</li>
+<li>An <strong>approval card</strong> means the AI proposes a change and shows it to you
+first. Nothing changes until you press <strong>Apply</strong>.</li>
+</ul>
+</li>
+<li><strong>Needs:</strong> for changes, which kind of change must be switched on in the
+setup panel (<strong>What Claude may suggest changing</strong>).<ul>
+<li><strong>Notes, tags and to-dos</strong> is on from the start.</li>
+<li>Every other kind is <strong>off</strong> until you switch it on. Type <strong>Open Populi
+setup</strong> to do that.</li>
+</ul>
+</li>
+<li><strong>Uses:</strong> the Populi data it reads or changes. The names in <code>code</code> are
+Populi API routes. You don&#39;t need to know them. They&#39;re there so your
+Populi admin can see exactly what&#39;s used, and which roles your key needs
+(see <a href="guide-key.html#choosing-roles-the-fewest-that-do-the-job">Getting your API key</a>).</li>
+</ul>
+<p><strong>Your key&#39;s Populi roles always apply.</strong> If an example uses data your key
+can&#39;t see, you&#39;ll get a polite &quot;not allowed&quot; message instead. That&#39;s
+normal, and it&#39;s how it should be.</p>
+<h3 id="tips-for-good-results">Tips for good results</h3>
+<ul>
+<li><strong>Be specific about the term, program or course.</strong> &quot;Fall 2027&quot; is better
+than &quot;this fall&quot;, until you&#39;ve <a href="#teaching-it-your-schools-words">taught it your school&#39;s words</a>.</li>
+<li><strong>Big reports take a little time.</strong> Populi allows about 50 requests a
+minute for each key, so the connector paces itself. A long list may take a
+minute or two.</li>
+<li><strong>Very long lists are trimmed.</strong> One request fetches at most 10 pages of
+200 records each, and very large answers are shortened. If the answer
+says it&#39;s showing only some of the records, narrow it down (one program,
+one course, a date range), or use a saved <a href="#saved-data-slicer-reports">Data Slicer report</a>.</li>
+<li><strong>Ask for the format you want</strong>: &quot;as a table&quot;, &quot;just the count&quot;, &quot;sorted
+by last name&quot;, &quot;with email addresses&quot;.</li>
+<li><strong>Double-check anything important</strong> in Populi itself before you act on
+it. The AI can misread data or make mistakes, like any assistant.</li>
+</ul>
+<hr>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#everyday-look-ups">Everyday look-ups</a></li>
+<li><a href="#registrar-reports">Registrar reports</a></li>
+<li><a href="#transcripts-and-degree-audits">Transcripts and degree audits</a></li>
+<li><a href="#advising">Advising</a></li>
+<li><a href="#attendance">Attendance</a></li>
+<li><a href="#admissions">Admissions</a></li>
+<li><a href="#business-office-and-financial-aid">Business office and financial aid</a></li>
+<li><a href="#saved-data-slicer-reports">Saved Data Slicer reports</a></li>
+<li><a href="#notes-tags-and-to-dos-on-by-default">Notes, tags and to-dos (on by default)</a></li>
+<li><a href="#other-changes-switch-on-first">Other changes (switch on first)</a></li>
+<li><a href="#teaching-it-your-schools-words">Teaching it your school&#39;s words</a></li>
+<li><a href="#checking-whats-been-done">Checking what&#39;s been done</a></li>
+</ul>
+<hr>
+<h2 id="everyday-look-ups">Everyday look-ups</h2>
+<p><strong>&quot;Find the student with ID 20231187.&quot;</strong>
+Look-up. Uses: <code>people.by_student_id</code>.</p>
+<p><strong>&quot;Look up Sarah Cohen. Show her email, phone and tags.&quot;</strong>
+Look-up. Uses: <code>people.index</code> (search by name), <code>people.show</code> with
+contact details and tags included.
+If several people match, the AI shows you the list and asks which one.</p>
+<p><strong>&quot;Are there any duplicate records for Michael Brown?&quot;</strong>
+Look-up. Uses: <code>people.possible_duplicates</code>.</p>
+<p><strong>&quot;What&#39;s the current term?&quot; / &quot;List all terms for this academic year.&quot;</strong>
+Look-up. Uses: <code>academicterms.current</code>, <code>academicterms.index</code>.</p>
+<p><strong>&quot;Does James Lee have any holds on his account?&quot;</strong>
+Look-up. Uses: <code>locks.index_person</code>.</p>
+<p><strong>&quot;What notes are on Maria Garcia&#39;s record?&quot;</strong>
+Look-up. Uses: <code>notes.index_person</code>.</p>
+<p><strong>&quot;What is Daniel Kim&#39;s class schedule this term?&quot;</strong>
+Look-up. Uses: <code>students.show_schedule</code>.</p>
+<p><strong>&quot;Which programs is Priya Patel in?&quot;</strong>
+Look-up. Uses: <code>studentprograms.index</code>.</p>
+<p><strong>&quot;Show the to-dos assigned to me.&quot;</strong>
+Look-up. Uses: <code>todos.index</code> with an &quot;assigned to&quot; filter.
+The AI needs to know who &quot;me&quot; is in Populi. Tell it once: <em>&quot;Remember that
+I&#39;m Jordan Smith in Populi.&quot;</em> (see <a href="#teaching-it-your-schools-words">Teaching it your school&#39;s words</a>).</p>
+<p><strong>&quot;What tags do we use?&quot;</strong>
+Look-up. Uses: <code>tags.index</code>.</p>
+<hr>
+<h2 id="registrar-reports">Registrar reports</h2>
+<p><strong>&quot;How many students are enrolled in each course this term? Show it as a
+table, biggest first.&quot;</strong>
+Look-up. Uses: <code>academicterms.current</code>, then <code>courseofferings.index</code> for
+that term (each section&#39;s enrolled, waiting and withdrawn counts).</p>
+<p><strong>&quot;Which course sections this term have fewer than 5 students?&quot;</strong>
+Look-up. Uses: <code>courseofferings.index</code> with a filter on the number
+enrolled.</p>
+<p><strong>&quot;List every student enrolled in ENG 101 this term.&quot;</strong>
+Look-up. Uses: <code>courseofferings.index</code> (to find the section), then
+<code>coursestudents.index_courseoffering</code>.</p>
+<p><strong>&quot;Who is on a waitlist this term, and for which course?&quot;</strong>
+Look-up. Uses: <code>academicterms.waitinglist</code>.</p>
+<p><strong>&quot;Which course sections have anyone waiting?&quot;</strong>
+Look-up. Uses: <code>courseofferings.index</code> with a filter on the waiting count.</p>
+<p><strong>&quot;List all students in the Spring 2027 term with their program and
+full-time status.&quot;</strong>
+Look-up. Uses: <code>academicterms.students</code>.</p>
+<p><strong>&quot;Which students had a term GPA under 2.0 last term?&quot;</strong>
+Look-up. Uses: <code>academicterms.students</code> with a filter on term GPA.</p>
+<p><strong>&quot;Show all enrollments in Fall 2027 that haven&#39;t been finalized.&quot;</strong>
+Look-up. Uses: <code>coursestudents.index</code> (enrollments) with filters for the
+term and finalized status.</p>
+<p><strong>&quot;Who was enrolled last term but hasn&#39;t registered for any courses this
+term?&quot;</strong>
+Look-up, in a few steps. There&#39;s no single &quot;not registered&quot; list in
+Populi&#39;s API, so the AI gets the students in last term
+(<code>academicterms.students</code>) and the students in this term, then compares the
+two lists for you. For a large school this can take a few minutes. Ask it to
+narrow by program to make it quicker. If your school already has a saved
+Data Slicer report for this, <a href="#saved-data-slicer-reports">run that instead</a>.</p>
+<p><strong>&quot;How many students are in each degree program?&quot;</strong>
+Look-up. Uses: <code>programs.index</code>, <code>degrees.students</code>.</p>
+<hr>
+<h2 id="transcripts-and-degree-audits">Transcripts and degree audits</h2>
+<p><strong>&quot;Download Sarah Cohen&#39;s transcript as a PDF.&quot;</strong>
+Look-up. Uses: <code>studentprograms.index</code> (to find her program), then
+<code>students.export_transcript</code>.
+The PDF is saved on your computer in <strong>Downloads → Populi</strong>, and the AI
+tells you the exact file name.</p>
+<p><strong>&quot;Summarize Daniel Kim&#39;s unofficial transcript: credits earned, GPA, and
+any incompletes.&quot;</strong>
+Look-up. Uses: <code>students.transcript</code>.</p>
+<p><strong>&quot;Give me a plain-English summary of Priya Patel&#39;s degree audit. What does
+she still need to graduate?&quot;</strong>
+Look-up. Uses: <code>studentprograms.index</code> or <code>people.show</code> (to find her degree
+and year), then <code>students.degree_audit</code>.</p>
+<p><strong>&quot;Are there any transcript notes on James Lee&#39;s record?&quot;</strong>
+Look-up. Uses: <code>students.transcript_notes</code>.</p>
+<hr>
+<h2 id="advising">Advising</h2>
+<p><strong>&quot;Show the advisees in the MA program with their GPA.&quot;</strong>
+Look-up. Uses: <code>advisees.index</code> with a program filter.</p>
+<p><strong>&quot;Which advisees have a registration hold?&quot;</strong>
+Look-up. Uses: <code>advisees.index</code> with the registration hold filter.</p>
+<p><strong>&quot;Which advisees haven&#39;t attended any class in the last two weeks?&quot;</strong>
+Look-up. Uses: <code>advisees.index</code> with the last-attendance filter.</p>
+<p><strong>&quot;Who is Maria Garcia&#39;s advisor?&quot;</strong>
+Look-up. Uses: <code>studentadvisors.index</code>.</p>
+<hr>
+<h2 id="attendance">Attendance</h2>
+<p><strong>&quot;Show attendance for ENG 101 this term: each student&#39;s absences and
+tardies.&quot;</strong>
+Look-up. Uses: <code>attendancereports.index</code> (attendance details) filtered by
+course and term.</p>
+<p><strong>&quot;Which students missed more than three classes in any course this
+term?&quot;</strong>
+Look-up. Uses: <code>attendancereports.index</code>. The AI adds it up for you.</p>
+<p><strong>&quot;Show Daniel Kim&#39;s attendance in Biology I.&quot;</strong>
+Look-up. Uses: <code>coursestudents.attendance</code>.</p>
+<hr>
+<h2 id="admissions">Admissions</h2>
+<p><strong>&quot;How many applications do we have for Fall 2027, by status?&quot;</strong>
+Look-up. Uses: <code>applications.index</code> with a filter for the term. The AI
+counts by status (in progress, submitted, pending decision, accepted,
+declined, withdrawn, deferred, waitlisted).</p>
+<p><strong>&quot;Show the application pipeline for each program: started, submitted,
+accepted.&quot;</strong>
+Look-up. Uses: <code>applications.index</code>, grouped by program.</p>
+<p><strong>&quot;Which applications were submitted in the last 7 days?&quot;</strong>
+Look-up. Uses: <code>applications.index</code> with a submitted-date filter.</p>
+<p><strong>&quot;Which applications are waiting on a decision?&quot;</strong>
+Look-up. Uses: <code>applications.index</code> with a status filter.</p>
+<p><strong>&quot;How many inquiries did we get this month, and from which sources?&quot;</strong>
+Look-up. Uses: <code>inquiries.index</code>.</p>
+<p><strong>&quot;List our open leads for the MA program.&quot;</strong>
+Look-up. Uses: <code>leads.index</code>.</p>
+<p><strong>&quot;Download Jordan Smith&#39;s application as a PDF.&quot;</strong>
+Look-up. Uses: <code>applications.export_pdf</code>. Saved in <strong>Downloads → Populi</strong>.</p>
+<hr>
+<h2 id="business-office-and-financial-aid">Business office and financial aid</h2>
+<p><strong>&quot;Which students have a balance over $500? Sort by largest balance.&quot;</strong>
+Look-up. Uses: <code>students.balances_index</code> (student balances) with a balance
+filter.</p>
+<p><strong>&quot;Which students with a balance over $1,000 are not on a payment plan?&quot;</strong>
+Look-up. Uses: <code>students.balances_index</code> with balance and payment plan
+filters.</p>
+<p><strong>&quot;What were student balances as of June 30?&quot;</strong>
+Look-up. Uses: <code>students.balances_index</code> with an &quot;as of&quot; date.</p>
+<p><strong>&quot;Show James Lee&#39;s balance and financial history.&quot;</strong>
+Look-up. Uses: <code>students.balances_person</code>, <code>students.financial_history</code>.</p>
+<p><strong>&quot;List all aid awards for the 2027-2028 aid year, with totals by award
+type.&quot;</strong>
+Look-up. Uses: <code>aidawards.index</code> with an aid year filter.</p>
+<p><strong>&quot;Which aid awards haven&#39;t been accepted by the student yet?&quot;</strong>
+Look-up. Uses: <code>aidawards.index</code> with the &quot;accepted by student&quot; filter.</p>
+<p><strong>&quot;Show Maria Garcia&#39;s aid awards.&quot;</strong>
+Look-up. Uses: <code>aidawards.index_by_student</code>.</p>
+<p><strong>&quot;List the invoices from last month.&quot;</strong>
+Look-up. Uses: <code>invoices.index</code>.</p>
+<hr>
+<h2 id="saved-data-slicer-reports">Saved Data Slicer reports</h2>
+<p>If your school already has reports saved in Populi&#39;s <strong>Data Slicer</strong>, the
+connector can run them. This is often the best way to get a big or
+complicated report.</p>
+<p><strong>&quot;What Data Slicer reports do we have?&quot;</strong>
+Look-up. Uses: <code>dataslicerreports.index</code>.</p>
+<p><strong>&quot;Run the &#39;Enrolled students by program&#39; Data Slicer report and summarize
+it.&quot;</strong>
+Look-up. Uses: <code>dataslicerreports.results</code>.</p>
+<p><strong>&quot;Run the &#39;Graduation candidates&#39; report as a CSV file.&quot;</strong>
+Look-up. Uses: <code>dataslicerreports.results</code>. The file is saved in
+<strong>Downloads → Populi</strong>.</p>
+<p>Good to know: Populi only lets a school run one Data Slicer report at a
+time, so these can be slow if someone else is running one.</p>
+<p><strong>Tip for complicated filters:</strong> build the filter in one of Populi&#39;s own
+report screens, save it, choose to edit the saved filter, and click <strong>Show
+JSON for API</strong>. Paste that into the chat and ask the AI to use it.</p>
+<hr>
+<h2 id="notes-tags-and-to-dos-on-by-default">Notes, tags and to-dos (on by default)</h2>
+<p>These changes work as soon as you&#39;re set up. Each one shows you an
+<strong>approval card</strong> first.</p>
+<p><strong>&quot;Add a note to Sarah Cohen&#39;s record: Called about her fall schedule; she
+will register by Friday.&quot;</strong>
+Approval card. Needs: Notes, tags and to-dos. Uses: <code>notes.create_person</code>.
+Notes can be private or visible only to certain roles. If that matters, say
+so (&quot;make it private&quot;), and the AI may ask you.</p>
+<p><strong>&quot;Tag Daniel Kim with &#39;Scholarship 2027&#39;.&quot;</strong>
+Approval card. Needs: Notes, tags and to-dos. Uses: <code>tags.add_person</code>.</p>
+<p><strong>&quot;Remove the &#39;Prospective&#39; tag from Maria Garcia.&quot;</strong>
+Approval card. Needs: Notes, tags and to-dos. Uses: <code>tags.remove_person</code>.
+Removing a tag is allowed even when deleting is switched off.</p>
+<p><strong>&quot;Tag every Spring 2027 student with a term GPA of 3.5 or higher with
+&#39;Honors Spring 2027&#39;.&quot;</strong>
+One approval card <strong>per person</strong>. Needs: Notes, tags and to-dos. Uses:
+<code>academicterms.students</code> to find the students, then <code>tags.add_person</code> for
+each one.
+The AI proposes the changes one at a time. You check and press <strong>Apply</strong> on
+each card. For a big group, ask it to show you the list first, so you can
+check it before any cards appear.</p>
+<p><strong>&quot;Create a to-do assigned to me: call back Jordan Smith about the transcript
+request, due next Monday.&quot;</strong>
+Approval card. Needs: Notes, tags and to-dos. Uses: <code>todos.create</code>.</p>
+<p><strong>&quot;Mark the to-do &#39;Send fall promo postcards&#39; as done.&quot;</strong>
+Approval card. Needs: Notes, tags and to-dos. Uses: <code>todos.index</code> (to find
+it), then <code>todos.complete</code>.</p>
+<p><strong>&quot;Delete that to-do.&quot;</strong>
+Approval card, <strong>only if deleting is switched on</strong>. Needs: Notes, tags and
+to-dos <strong>and</strong> Deleting and removing records. Uses: <code>todos.delete</code>.</p>
+<hr>
+<h2 id="other-changes-switch-on-first">Other changes (switch on first)</h2>
+<p>These kinds of changes are <strong>off</strong> until you switch them on in the setup
+panel. Only switch on what you actually use. Your key also needs a Populi
+role that allows the change.</p>
+<p><strong>&quot;Update James Lee&#39;s phone number to 555-0142.&quot;</strong>
+Approval card. Needs: <strong>Contact information</strong>. Uses:
+<code>phonenumbers.update_person</code>.
+The card shows the old number and the new number side by side.</p>
+<p><strong>&quot;Change Maria Garcia&#39;s mailing address to 12 Oak Street, Springfield.&quot;</strong>
+Approval card. Needs: <strong>Contact information</strong>. Uses:
+<code>addresses.update_person</code>.</p>
+<p><strong>&quot;Put a registration hold on Daniel Kim: missing immunization form.&quot;</strong>
+Approval card. Needs: <strong>Person records</strong>. Uses: <code>locks.create_lock</code>.</p>
+<p><strong>&quot;Set Sarah Cohen&#39;s final grade in ENG 101 to A-.&quot;</strong>
+Approval card. Needs: <strong>Academic records</strong>. Uses:
+<code>coursestudents.update_final_grade</code>.</p>
+<p><strong>&quot;Make Dr. Rivera the advisor for Jordan Smith.&quot;</strong>
+Approval card. Needs: <strong>Academic records</strong>. Uses: <code>studentadvisors.create</code>.</p>
+<p><strong>&quot;Mark Priya Patel present for Tuesday&#39;s Biology I class.&quot;</strong>
+Approval card. Needs: <strong>Courses and teaching</strong>. Uses:
+<code>coursemeetings.update_attendance</code>.</p>
+<p><strong>&quot;Move Jordan Smith&#39;s application to &#39;Accepted&#39;.&quot;</strong>
+Approval card. Needs: <strong>Admissions</strong>. Uses: <code>applications.update</code>.</p>
+<p><strong>&quot;Record a new inquiry from Alex Morgan, interested in the MA program.&quot;</strong>
+Approval card. Needs: <strong>Admissions</strong>. Uses: <code>inquiries.create</code>.</p>
+<p><strong>&quot;Change Maria Garcia&#39;s institutional grant to $2,000.&quot;</strong>
+Approval card. Needs: <strong>Financial and financial aid</strong>. Uses:
+<code>aidawards.update</code>.</p>
+<p><strong>Never possible from the AI:</strong> creating, blocking or deleting user
+accounts, changing user roles, and requesting backups. Do those in Populi
+itself. See <a href="guide-safety.html#what-it-cant-do">Safety and privacy</a>.</p>
+<hr>
+<h2 id="teaching-it-your-school39s-words">Teaching it your school&#39;s words</h2>
+<p>Every school has its own way of talking. The connector can remember yours,
+so you don&#39;t have to explain it every time. It also learns how you like
+things shown. Just tell it in plain words.</p>
+<p><strong>&quot;Remember that &#39;the fall term&#39; means Fall 2027.&quot;</strong>
+Saved as a school word (glossary). From then on, &quot;the fall term&quot; means
+Fall 2027. The AI saves the matching Populi term, so it doesn&#39;t have to look
+it up again.</p>
+<p><strong>&quot;Remember that &#39;MBA&#39; means our Master of Business Administration
+program.&quot;</strong>
+Saved as a school word.</p>
+<p><strong>&quot;Remember that &#39;online students&#39; means students at our Online campus.&quot;</strong>
+Saved as a school word.</p>
+<p><strong>&quot;Remember that I&#39;m Jordan Smith in Populi.&quot;</strong>
+Saved as <strong>your</strong> preference, so &quot;me&quot; and &quot;my&quot; work in requests like
+&quot;to-dos assigned to me&quot;.</p>
+<p><strong>&quot;Always show phone numbers when you list students.&quot;</strong>
+Saved as <strong>your</strong> preference. Preferences stay on your computer only.</p>
+<p><strong>&quot;I like results as a table sorted by last name.&quot;</strong>
+Saved as your preference.</p>
+<p><strong>&quot;What do you remember about our terms?&quot;</strong>
+Shows the saved notes that match.</p>
+<p><strong>&quot;Forget the note about &#39;the fall term&#39;. It&#39;s spring now.&quot;</strong>
+Removes that note. Then teach it the new meaning.</p>
+<p>When the new school year starts, update the words that change, like &quot;the
+fall term&quot;.</p>
+<p>The connector also learns quietly on its own. When a Populi request fails
+and a corrected one then works, it saves the fix (the <em>shape</em> of the
+request, never the names or values in it). Next time it gets it right first
+try.</p>
+<p>If your team uses a <a href="guide-safety.html#sharing-what-it-learns-with-colleagues">shared folder</a>,
+the school words and fixes are shared with colleagues. Your personal
+preferences never are.</p>
+<p><strong>Please don&#39;t ask it to remember personal details about students</strong> (grades
+with names, emails, phone numbers, birthdates, ID numbers). Those belong in
+Populi, not in the connector&#39;s notes. See
+<a href="guide-safety.html#what-it-learns">Safety and privacy</a>.</p>
+<hr>
+<h2 id="checking-what39s-been-done">Checking what&#39;s been done</h2>
+<p><strong>&quot;What changes have I made through the connector recently?&quot;</strong>
+Shows the latest changes made (or tried) on this computer, from the local
+change log.</p>
+<p><strong>&quot;Did that tag get added?&quot;</strong>
+Checks the status of a change it proposed in this chat: waiting for you,
+applied, cancelled, failed, or uncertain.</p>
+<p><strong>&quot;Open Populi setup.&quot;</strong>
+Shows your current setup: which school, sandbox or live, and which kinds of
+changes are switched on.</p>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

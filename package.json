@@ -1,0 +1,37 @@
+{
+  "name": "populi-connector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Desktop extension for Populi (API v2): open reads, guarded edits, learns as it goes.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "catalog": "node scripts/build-catalog.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node scripts/test.mjs",
+    "pack": "npm run build && node scripts/pack.mjs",
+    "site": "node scripts/build-site-docs.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.2",
+    "typescript": "^7.0.2"
+  },
+  "homepage": "https://populi.nt-wrks.xyz",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nt-f/populi-connector.git"
+  }
+}

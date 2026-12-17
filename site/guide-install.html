@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installing the Populi connector · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: install. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html">Start here</a></li><li><a href="guide-install.html" aria-current="page">Install</a></li><li><a href="guide-key.html">Getting a key</a></li><li><a href="guide-examples.html">What you can ask</a></li><li><a href="guide-safety.html">Safety and privacy</a></li><li><a href="guide-troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="installing-the-populi-connector">Installing the Populi connector</h1>
+<p>This page walks you through installing the connector, one app at a time.
+If you&#39;re not sure which to pick, use <strong>Claude Desktop</strong>. It&#39;s the easiest
+and the app every feature was designed for.</p>
+<blockquote>
+<p><strong>Independent project.</strong> The Populi connector is not made, endorsed or
+supported by Populi or by Anthropic.</p>
+</blockquote>
+<p><strong>Before you start</strong>, ask your Populi admin for your own API key. It takes
+them a few minutes. See <a href="guide-key.html">Getting your API key</a>. You can
+install the connector while you wait.</p>
+<p>Menu names below were checked against each app&#39;s official help pages in
+<strong>December 2026</strong>. Apps change their menus often. If something doesn&#39;t
+match what you see, look for the app&#39;s &quot;MCP&quot; or &quot;Extensions&quot; settings, and
+use the linked help page.</p>
+<hr>
+<h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#which-app-should-i-use">Which app should I use?</a></li>
+<li><a href="#claude-desktop-mac-and-windows-recommended">Claude Desktop (Mac and Windows), recommended</a></li>
+<li><a href="#before-using-any-other-app-nodejs-and-the-server-file">Before using any other app: Node.js and the server file</a></li>
+<li><a href="#claude-code">Claude Code</a></li>
+<li><a href="#vs-code-with-github-copilot">VS Code with GitHub Copilot</a></li>
+<li><a href="#cursor">Cursor</a></li>
+<li><a href="#goose">Goose</a></li>
+<li><a href="#lm-studio">LM Studio</a></li>
+<li><a href="#any-other-mcp-app">Any other MCP app</a></li>
+<li><a href="#apps-that-cant-run-it-chatgpt-and-other-web-only-apps">Apps that can&#39;t run it: ChatGPT and other web-only apps</a></li>
+</ul>
+<hr>
+<h2 id="which-app-should-i-use">Which app should I use?</h2>
+<p>The connector has two small windows that appear inside your chat:</p>
+<ul>
+<li>the <strong>setup panel</strong>, where you enter your school&#39;s address and key and
+choose what kinds of changes are allowed;</li>
+<li>the <strong>approval card</strong>, which shows a change before it happens, with
+<strong>Apply</strong> and <strong>Cancel</strong> buttons.</li>
+</ul>
+<p>These windows use a newer part of MCP called <strong>MCP Apps</strong> (a way for tools
+to show small interactive screens inside a chat). Not every app supports
+it yet. Here is what that means for you:</p>
+<table>
+<thead>
+<tr>
+<th>App</th>
+<th>Setup panel and approval card</th>
+<th>Looking things up</th>
+<th>Making changes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Claude Desktop</strong></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes, on the approval card</td>
+</tr>
+<tr>
+<td>Claude Code</td>
+<td>No</td>
+<td>Yes</td>
+<td>Yes, with a yes/no question in the terminal</td>
+</tr>
+<tr>
+<td>VS Code (GitHub Copilot)</td>
+<td>Listed as supported (marked &quot;experimental&quot; by VS Code)</td>
+<td>Yes</td>
+<td>Should work on the card; if no card appears, nothing changes</td>
+</tr>
+<tr>
+<td>Cursor</td>
+<td>Listed as supported</td>
+<td>Yes</td>
+<td>Should work on the card; if no card appears, nothing changes</td>
+</tr>
+<tr>
+<td>Goose</td>
+<td>Listed as supported</td>
+<td>Yes</td>
+<td>Should work on the card; if no card appears, nothing changes</td>
+</tr>
+<tr>
+<td>LM Studio</td>
+<td>Not documented</td>
+<td>Yes</td>
+<td>Probably refused (see below)</td>
+</tr>
+<tr>
+<td>ChatGPT, Claude on the web, other web-only apps</td>
+<td>n/a</td>
+<td>Can&#39;t run it at all</td>
+<td>Can&#39;t run it at all</td>
+</tr>
+</tbody></table>
+<p>&quot;Listed as supported&quot; means the official MCP website lists the app as
+supporting MCP Apps
+(<a href="https://modelcontextprotocol.io/extensions/apps/overview" rel="noopener">MCP Apps overview</a>,
+<a href="https://modelcontextprotocol.io/extensions/client-matrix" rel="noopener">client support matrix</a>).
+That list is kept by the community, and support can vary by app version.
+The connector has been designed for Claude Desktop.</p>
+<p><strong>What happens in an app without the card?</strong> The connector checks what your
+app can do:</p>
+<ol>
+<li>If the app can show the card, you get the card.</li>
+<li>If not, but the app can ask you a simple yes/no question (an MCP feature
+called <strong>elicitation</strong>), you see the change described in words and a
+&quot;Yes, make this change&quot; box.</li>
+<li>If the app can do neither, the change is refused. You&#39;ll see: <em>&quot;This
+Claude app can&#39;t show the approval card, so edits can&#39;t be made here.
+Use Claude Desktop, or make the change in Populi.&quot;</em> Looking things up
+still works.</li>
+</ol>
+<p><strong>Without the setup panel</strong>, you set things up with two settings in the
+app&#39;s MCP configuration instead (shown in each section below):</p>
+<ul>
+<li><code>POPULI_SITE</code>: your school&#39;s Populi address, e.g. <code>yourschool.populiweb.com</code></li>
+<li><code>POPULI_API_KEY</code>: your API key (<code>sk_...</code>)</li>
+</ul>
+<p>Two things to know about that:</p>
+<ul>
+<li>The key then sits in that app&#39;s configuration file in plain text, rather
+than in your computer&#39;s secure storage. Keep that file private, and don&#39;t
+share or sync it.</li>
+<li>Which kinds of changes are allowed can only be changed in the setup
+panel. Without it, the default stays: only <strong>notes, tags and to-dos</strong>.</li>
+</ul>
+<hr>
+<h2 id="claude-desktop-mac-and-windows-recommended">Claude Desktop (Mac and Windows), recommended</h2>
+<p>Claude Desktop includes everything the connector needs. You don&#39;t need to
+install anything else.</p>
+<p>Official help page:
+<a href="https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop" rel="noopener">Getting started with local MCP servers on Claude Desktop</a>
+(checked December 2026).</p>
+<h3 id="step-1-get-claude-desktop">Step 1: Get Claude Desktop</h3>
+<p>If you don&#39;t have it yet, download it from
+<a href="https://claude.ai/download" rel="noopener">claude.ai/download</a>, install it, and sign in.
+Claude on the web (in a browser) can&#39;t run this connector. You need the
+desktop app.</p>
+<h3 id="step-2-download-the-connector">Step 2: Download the connector</h3>
+<p>Download the file <code>populi-connector.mcpb</code> (<a href="https://github.com/Nt-f/populi-connector/releases/latest/download/populi-connector.mcpb" rel="noopener">direct download</a>) from the project&#39;s <strong>Releases</strong>
+page (linked from the project&#39;s website). Save it somewhere you can find it,
+such as your Downloads folder.</p>
+<h3 id="step-3-install-it">Step 3: Install it</h3>
+<p><strong>The quick way:</strong> double-click <code>populi-connector.mcpb</code>. On most computers
+this opens Claude Desktop and asks if you want to install the extension.
+Follow the prompts.</p>
+<p><strong>If double-clicking doesn&#39;t work</strong>, install it from Claude&#39;s settings:</p>
+<ol>
+<li>Open Claude Desktop&#39;s <strong>Settings</strong>.</li>
+<li>Go to <strong>Desktop app</strong>, and select <strong>Manage</strong> next to <strong>Extensions</strong>.
+(On older versions of the app it&#39;s simply <strong>Settings → Extensions</strong>.)</li>
+<li>Click <strong>Advanced settings</strong>, and find the <strong>Extension Developer</strong>
+section.</li>
+<li>Click <strong>Install Extension…</strong> and choose <code>populi-connector.mcpb</code>.</li>
+<li>Follow the prompts.</li>
+</ol>
+<p>These steps are the same on Mac and Windows.</p>
+<p><strong>On a Mac</strong>, if you see a security warning, check <strong>System Settings →
+Privacy &amp; Security</strong> (on older Macs: System Preferences → Security &amp;
+Privacy).</p>
+<p><strong>At work?</strong> If your school uses Claude for Teams or Enterprise, an
+administrator may control which extensions are allowed. If you can&#39;t install
+it, ask them.</p>
+<h3 id="step-4-set-it-up">Step 4: Set it up</h3>
+<ol>
+<li>Start a new chat in Claude Desktop.</li>
+<li>Type <strong>Open Populi setup</strong> and send it.</li>
+<li>The <strong>Populi setup</strong> panel appears in the chat. Fill it in:<ul>
+<li><strong>Your school&#39;s Populi address</strong>: the address in your browser when you&#39;re
+signed in to Populi, for example <code>yourschool.populiweb.com</code>. You can
+paste the whole address; the connector tidies it up.</li>
+<li><strong>How to get a key</strong>: if you don&#39;t have a key yet, open this, type your
+name, press <strong>Copy message</strong>, and send that message to your Populi
+admin. (<a href="guide-key.html">More about keys</a>)</li>
+<li><strong>Your name</strong> (optional): shown in that message and in this computer&#39;s
+change log.</li>
+<li><strong>API key</strong>: paste the key your admin sent you.</li>
+</ul>
+</li>
+<li>Press <strong>Connect</strong>. (Once a key is saved, this button is called <strong>Save
+and test</strong>.) You should see one of these:<ul>
+<li><em>&quot;Connected to your LIVE Populi.&quot;</em> You&#39;re connected to your real
+Populi.</li>
+<li><em>&quot;Connected to a SANDBOX copy of Populi. Changes here don&#39;t touch real
+records.&quot;</em> You&#39;re connected to a practice copy.</li>
+</ul>
+</li>
+<li>Under <strong>What Claude may suggest changing</strong>, leave the defaults for now.
+Only <strong>Notes, tags and to-dos</strong> is on. You can switch other kinds on
+later, and your key&#39;s Populi roles still apply.</li>
+<li>Optional: under <strong>Share what Claude learns</strong>, enter a shared-drive folder
+your colleagues also use. (<a href="guide-safety.html#sharing-what-it-learns-with-colleagues">What this is</a>)</li>
+</ol>
+<p>That&#39;s it. Try asking: <em>&quot;What&#39;s the current term in Populi?&quot;</em></p>
+<p>You can reopen the panel any time by typing <strong>Open Populi setup</strong>.</p>
+<h3 id="updating-or-removing-it">Updating or removing it</h3>
+<p>To update, install the newer <code>.mcpb</code> file the same way. Your settings and
+key are kept in a separate folder, so they survive updates.</p>
+<p>To remove it, find <strong>Populi</strong> in the same <strong>Extensions</strong> settings and remove
+it there. See <a href="guide-safety.html#removing-it-completely">Removing it completely</a>
+for the other steps.</p>
+<h3 id="if-it-doesn39t-show-up">If it doesn&#39;t show up</h3>
+<p>Claude Desktop writes logs that help someone technical see what&#39;s wrong:</p>
+<ul>
+<li>Mac: <code>~/Library/Logs/Claude</code></li>
+<li>Windows: <code>%LOCALAPPDATA%\Claude\logs</code></li>
+</ul>
+<p>Also see <a href="guide-troubleshooting.html">When something goes wrong</a>.</p>
+<hr>
+<h2 id="before-using-any-other-app-nodejs-and-the-server-file">Before using any other app: Node.js and the server file</h2>
+<p>Every app other than Claude Desktop needs two things first. If this section
+sounds too technical, that&#39;s a good sign Claude Desktop is the right choice
+for you, or you can ask your IT person to help with these two steps.</p>
+<h3 id="1-install-nodejs-version-20-or-newer">1. Install Node.js (version 20 or newer)</h3>
+<p><strong>Node.js</strong> is a free program that runs the connector. Claude Desktop has
+its own copy built in; other apps don&#39;t.</p>
+<ol>
+<li>Go to <a href="https://nodejs.org" rel="noopener">nodejs.org</a> and download the <strong>LTS</strong> version
+for your computer.</li>
+<li>Open the downloaded file and click through the installer.</li>
+<li>To check it worked, open <strong>Terminal</strong> (Mac) or <strong>PowerShell</strong> (Windows)
+and type <code>node --version</code>, then press Enter. You should see <code>v20</code> or a
+higher number.</li>
+</ol>
+<h3 id="2-get-the-server-file">2. Get the server file</h3>
+<p>The connector is a single file called <code>index.mjs</code>.</p>
+<ol>
+<li>Download <code>populi-connector.mcpb</code> from the project&#39;s <a href="https://github.com/Nt-f/populi-connector/releases/latest" rel="noopener">Releases page</a>.</li>
+<li>A <code>.mcpb</code> file is really a zip file. Make a copy of it, rename the copy to
+<code>populi-connector.zip</code>, and open it (double-click on Mac; right-click →
+<strong>Extract All</strong> on Windows).</li>
+<li>Move the extracted folder somewhere permanent, for example:<ul>
+<li>Mac: your home folder, so the file is at
+<code>/Users/yourname/populi-connector/server/index.mjs</code></li>
+<li>Windows: <code>C:\populi-connector\server\index.mjs</code></li>
+</ul>
+</li>
+<li>Write down the full path to <code>index.mjs</code>. The examples below call it
+<code>/path/to/server/index.mjs</code>. Replace that with your real path.</li>
+</ol>
+<p><strong>Windows tip:</strong> inside the JSON settings files below, each backslash must
+be written twice, like <code>C:\\populi-connector\\server\\index.mjs</code>.</p>
+<p>The connector is always started the same way:</p>
+<pre><code>node /path/to/server/index.mjs
+</code></pre>
+<hr>
+<h2 id="claude-code">Claude Code</h2>
+<p><strong>Claude Code</strong> is Anthropic&#39;s tool for working in a terminal (a text
+window where you type commands). It&#39;s mostly used by programmers.</p>
+<p>Official help page: <a href="https://code.claude.com/docs/en/mcp" rel="noopener">Connect Claude Code to tools via MCP</a>
+(checked December 2026).</p>
+<p><strong>What works:</strong> looking things up, and changes approved with a yes/no
+question in the terminal. Claude Code doesn&#39;t show the setup panel or
+approval card, so you set things up with the two settings below.</p>
+<ol>
+<li><p>Install Node.js and get the server file (see
+<a href="#before-using-any-other-app-nodejs-and-the-server-file">above</a>).</p>
+</li>
+<li><p>Open a terminal and run this command, all on one line, with your own
+address, key and path:</p>
+<pre><code class="language-sh">claude mcp add --env POPULI_SITE=yourschool.populiweb.com --env POPULI_API_KEY=sk_your_key_here --scope user --transport stdio populi -- node /path/to/server/index.mjs
+</code></pre>
+<ul>
+<li><code>--scope user</code> makes it available in all your projects. Without it, it
+only works in the folder you&#39;re in.</li>
+<li>Everything after <code>--</code> is the command that starts the connector.</li>
+<li>Keep the order as shown: the name <code>populi</code> must not come straight
+after an <code>--env</code> setting, or Claude Code reads it as another setting.</li>
+</ul>
+</li>
+<li><p>Start Claude Code and type <code>/mcp</code> to check that <strong>populi</strong> is connected.
+(Or run <code>claude mcp list</code> in the terminal.)</p>
+</li>
+<li><p>When Claude proposes a change, Claude Code shows the details and asks you
+to approve. Choose <strong>Yes</strong> only if it&#39;s what you want.</p>
+</li>
+</ol>
+<p>The key is saved in Claude Code&#39;s settings file (<code>~/.claude.json</code>) in plain
+text. Keep that file private.</p>
+<hr>
+<h2 id="vs-code-with-github-copilot">VS Code with GitHub Copilot</h2>
+<p><strong>VS Code</strong> is a free code editor from Microsoft. <strong>GitHub Copilot</strong> is its
+AI assistant. You need Copilot set up and signed in.</p>
+<p>Official help pages:
+<a href="https://code.visualstudio.com/docs/copilot/customization/mcp-servers" rel="noopener">Add and manage MCP servers in VS Code</a>
+and the
+<a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration" rel="noopener">MCP configuration reference</a>
+(checked December 2026).</p>
+<p><strong>What works:</strong> looking things up. VS Code lists MCP Apps (the approval
+card and setup panel) as an <strong>experimental</strong> feature. If the card appears,
+use it as normal. If it doesn&#39;t, nothing is changed.</p>
+<h3 id="the-guided-way">The guided way</h3>
+<ol>
+<li>Install Node.js and get the server file (see
+<a href="#before-using-any-other-app-nodejs-and-the-server-file">above</a>).</li>
+<li>In VS Code, open the <strong>Command Palette</strong> (<code>Ctrl+Shift+P</code> on Windows,
+<code>Cmd+Shift+P</code> on Mac).</li>
+<li>Type <strong>MCP: Add Server</strong> and press Enter.</li>
+<li>Choose <strong>Command (stdio)</strong>.</li>
+<li>Enter the command: <code>node /path/to/server/index.mjs</code></li>
+<li>Give it the name <code>populi</code>.</li>
+<li>Choose to add it for your user (all workspaces), not just this folder.</li>
+</ol>
+<p>VS Code&#39;s guide advises against typing passwords or API keys into server
+input forms. Instead, either use the setup panel (type <strong>Open Populi setup</strong>
+in Copilot Chat; if the panel appears, the key goes into your computer&#39;s
+secure storage), or add the settings to the configuration file as shown
+next.</p>
+<h3 id="the-configuration-file-way">The configuration file way</h3>
+<ol>
+<li><p>Open the Command Palette and run <strong>MCP: Open User Configuration</strong>.</p>
+</li>
+<li><p>Add the connector like this:</p>
+<pre><code class="language-json">{
+  &quot;inputs&quot;: [
+    {
+      &quot;type&quot;: &quot;promptString&quot;,
+      &quot;id&quot;: &quot;populi-key&quot;,
+      &quot;description&quot;: &quot;Populi API key&quot;,
+      &quot;password&quot;: true
+    }
+  ],
+  &quot;servers&quot;: {
+    &quot;populi&quot;: {
+      &quot;type&quot;: &quot;stdio&quot;,
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/path/to/server/index.mjs&quot;],
+      &quot;env&quot;: {
+        &quot;POPULI_SITE&quot;: &quot;yourschool.populiweb.com&quot;,
+        &quot;POPULI_API_KEY&quot;: &quot;${input:populi-key}&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>The <code>inputs</code> part makes VS Code ask you for the key the first time,
+hide it as you type, and store it securely, so the key isn&#39;t written in
+the file.</p>
+</li>
+<li><p>Save the file. Open Copilot Chat (VS Code&#39;s guide says to select
+<strong>Copilot</strong> in the <strong>Session Target</strong> dropdown), and ask a question such
+as <em>&quot;What&#39;s the current term in Populi?&quot;</em>.</p>
+</li>
+</ol>
+<p>VS Code&#39;s reference notes that it is moving to a newer configuration format
+for Copilot, and that the <code>inputs</code> prompts aren&#39;t carried over to it. If your
+version of VS Code works differently, follow the linked reference page.</p>
+<hr>
+<h2 id="cursor">Cursor</h2>
+<p><strong>Cursor</strong> is an AI code editor.</p>
+<p>Official help page: <a href="https://cursor.com/docs/context/mcp" rel="noopener">cursor.com/docs/context/mcp</a>
+(checked December 2026; when we checked, this address forwarded to a page
+at <code>docs.grok.com</code>).</p>
+<p><strong>What works:</strong> looking things up. Cursor&#39;s documentation lists both MCP
+Apps and elicitation as supported, so the approval card (or a yes/no
+question) should appear for changes. If no card appears, nothing is
+changed.</p>
+<ol>
+<li><p>Install Node.js and get the server file (see
+<a href="#before-using-any-other-app-nodejs-and-the-server-file">above</a>).</p>
+</li>
+<li><p>Create or open the file <code>mcp.json</code> in a folder called <code>.cursor</code> in your
+home folder:</p>
+<ul>
+<li>Mac: <code>/Users/yourname/.cursor/mcp.json</code></li>
+<li>Windows: <code>C:\Users\yourname\.cursor\mcp.json</code></li>
+</ul>
+</li>
+<li><p>Put this in it, with your own path:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;populi&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/path/to/server/index.mjs&quot;]
+    }
+  }
+}
+</code></pre>
+</li>
+<li><p>Restart Cursor, then check that <strong>populi</strong> is switched on in Cursor&#39;s
+MCP settings.</p>
+</li>
+<li><p>In the chat, type <strong>Open Populi setup</strong>. If the panel appears, set things
+up there (this keeps your key in secure storage).</p>
+</li>
+<li><p>If the panel doesn&#39;t appear, add your address and key to the file
+instead, then restart Cursor:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;populi&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/path/to/server/index.mjs&quot;],
+      &quot;env&quot;: {
+        &quot;POPULI_SITE&quot;: &quot;yourschool.populiweb.com&quot;,
+        &quot;POPULI_API_KEY&quot;: &quot;sk_your_key_here&quot;
+      }
+    }
+  }
+}
+</code></pre>
+</li>
+</ol>
+<hr>
+<h2 id="goose">Goose</h2>
+<p><strong>Goose</strong> is a free, open-source AI assistant with a desktop app and a
+command-line version.</p>
+<p>Official help page:
+<a href="https://goose-docs.ai/docs/getting-started/using-extensions" rel="noopener">Using Extensions</a>
+(checked December 2026).</p>
+<p><strong>What works:</strong> looking things up. Goose is listed as supporting MCP Apps,
+so the approval card should appear for changes. If no card appears, nothing
+is changed.</p>
+<h3 id="goose-desktop">Goose Desktop</h3>
+<ol>
+<li>Install Node.js and get the server file (see
+<a href="#before-using-any-other-app-nodejs-and-the-server-file">above</a>).</li>
+<li>Click the sidebar button in the top-left corner.</li>
+<li>Click <strong>Extensions</strong>.</li>
+<li>Click <strong>Add custom extension</strong>.</li>
+<li>Fill in the form:<ul>
+<li><strong>Type</strong>: Standard IO</li>
+<li><strong>ID</strong>: populi</li>
+<li><strong>Name</strong>: Populi</li>
+<li><strong>Description</strong>: Populi connector</li>
+<li><strong>Command</strong>: <code>node /path/to/server/index.mjs</code></li>
+</ul>
+</li>
+<li>Optional: if you won&#39;t use the setup panel, add two environment
+variables, <code>POPULI_SITE</code> and <code>POPULI_API_KEY</code>. Click the <strong>Add</strong> button
+to the right of each one.</li>
+<li>Click <strong>Add</strong> to save.</li>
+<li>Start a chat and type <strong>Open Populi setup</strong>.</li>
+</ol>
+<h3 id="goose-on-the-command-line">Goose on the command line</h3>
+<ol>
+<li>Run <code>goose configure</code>.</li>
+<li>Choose <strong>Add Extension</strong>, then <strong>Command-line Extension</strong>.</li>
+<li>Name: <code>populi</code></li>
+<li>Command: <code>node /path/to/server/index.mjs</code></li>
+<li>Keep the suggested timeout.</li>
+<li>When asked about environment variables, add <code>POPULI_SITE</code> and
+<code>POPULI_API_KEY</code> with your values.</li>
+</ol>
+<hr>
+<h2 id="lm-studio">LM Studio</h2>
+<p><strong>LM Studio</strong> runs AI models on your own computer.</p>
+<p>Official help page: <a href="https://lmstudio.ai/docs/app/mcp" rel="noopener">Use MCP Servers</a>
+(checked December 2026). You need LM Studio <strong>0.3.17 or newer</strong>.</p>
+<p><strong>What works:</strong> looking things up. LM Studio&#39;s help page doesn&#39;t mention MCP
+Apps or the yes/no question feature, so expect changes to be refused. Make
+changes in Populi itself, or use Claude Desktop for them. Also, smaller
+models that run on a laptop may find it hard to choose the right Populi
+data. Results depend a lot on the model you pick.</p>
+<ol>
+<li><p>Install Node.js and get the server file (see
+<a href="#before-using-any-other-app-nodejs-and-the-server-file">above</a>).</p>
+</li>
+<li><p>In LM Studio, open the <strong>Program</strong> tab in the right-hand sidebar.</p>
+</li>
+<li><p>Click <strong>Install → Edit mcp.json</strong>.</p>
+</li>
+<li><p>LM Studio uses the same layout as Cursor. Add the connector inside
+<code>&quot;mcpServers&quot;</code>:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;populi&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/path/to/server/index.mjs&quot;],
+      &quot;env&quot;: {
+        &quot;POPULI_SITE&quot;: &quot;yourschool.populiweb.com&quot;,
+        &quot;POPULI_API_KEY&quot;: &quot;sk_your_key_here&quot;
+      }
+    }
+  }
+}
+</code></pre>
+</li>
+<li><p>Save. LM Studio&#39;s page only shows an example for online servers, so if
+this doesn&#39;t load, check LM Studio&#39;s MCP settings or its latest help
+page.</p>
+</li>
+</ol>
+<hr>
+<h2 id="any-other-mcp-app">Any other MCP app</h2>
+<p>Many other apps support MCP. If yours can run a <strong>local</strong> server (also
+called a <strong>stdio</strong> or <strong>command</strong> server, meaning a program that runs on
+your computer), the setup is almost always the same:</p>
+<ul>
+<li><strong>Command:</strong> <code>node</code></li>
+<li><strong>Arguments:</strong> <code>/path/to/server/index.mjs</code></li>
+<li><strong>Environment variables</strong> (only if the app can&#39;t show the setup panel):<ul>
+<li><code>POPULI_SITE</code> = your school&#39;s Populi address</li>
+<li><code>POPULI_API_KEY</code> = your key</li>
+</ul>
+</li>
+</ul>
+<p>Most apps use a JSON file shaped like this:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;populi&quot;: {
+      &quot;command&quot;: &quot;node&quot;,
+      &quot;args&quot;: [&quot;/path/to/server/index.mjs&quot;],
+      &quot;env&quot;: {
+        &quot;POPULI_SITE&quot;: &quot;yourschool.populiweb.com&quot;,
+        &quot;POPULI_API_KEY&quot;: &quot;sk_your_key_here&quot;
+      }
+    }
+  }
+}
+</code></pre>
+<p>Some apps call the top part <code>&quot;servers&quot;</code> instead of <code>&quot;mcpServers&quot;</code>, or want
+<code>&quot;type&quot;: &quot;stdio&quot;</code> added. Check your app&#39;s MCP settings or help page.</p>
+<p>After setting it up, ask <em>&quot;What&#39;s the current term in Populi?&quot;</em> to check it
+works. Then try a small change on a test record. You&#39;ll find out whether
+your app shows the card, asks a yes/no question, or refuses.</p>
+<hr>
+<h2 id="apps-that-can39t-run-it-chatgpt-and-other-web-only-apps">Apps that can&#39;t run it: ChatGPT and other web-only apps</h2>
+<p>This connector runs <strong>on your computer</strong>. Apps that only run in a web
+browser can&#39;t start programs on your computer, so they can&#39;t use it. That
+includes:</p>
+<ul>
+<li><strong>ChatGPT.</strong> Its custom connectors only connect to servers on the
+internet, not to programs on your computer
+(<a href="https://developers.openai.com/api/docs/guides/developer-mode" rel="noopener">OpenAI: developer mode</a>).</li>
+<li><strong>Claude on the web</strong> (claude.ai in a browser). Use Claude Desktop
+instead.</li>
+<li>Most phone apps.</li>
+</ul>
+<p>There is no workaround in this guide for these apps. That&#39;s on purpose:
+making the connector reachable over the internet would mean putting your
+Populi key on a server, which is exactly what this project avoids.</p>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

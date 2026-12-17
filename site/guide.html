@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Populi connector: the staff guide · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: start here. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html" aria-current="page">Start here</a></li><li><a href="guide-install.html">Install</a></li><li><a href="guide-key.html">Getting a key</a></li><li><a href="guide-examples.html">What you can ask</a></li><li><a href="guide-safety.html">Safety and privacy</a></li><li><a href="guide-troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="populi-connector-the-staff-guide">Populi connector: the staff guide</h1>
+<p>Welcome! This guide is for school staff: registrars, admissions teams,
+business office staff and anyone else who works in Populi every day. You
+don&#39;t need to be technical to follow it.</p>
+<p>The <strong>Populi connector</strong> lets an AI assistant such as Claude work with your
+school&#39;s Populi for you, in plain language. You can ask it to look things up
+(&quot;Which students have a balance over $500?&quot;) and to suggest changes (&quot;Add a
+note to this student&#39;s record&quot;). A change only happens when <strong>you</strong> press
+<strong>Apply</strong>.</p>
+<section class="quickstart" aria-label="Quick start"><h2 id="the-short-version">Get started in 4 steps</h2>
+<ol>
+<li>Ask your Populi admin for your own API key. (<a href="guide-key.html">How</a>)</li>
+<li>Install the connector in Claude Desktop. (<a href="guide-install.html">How</a>)</li>
+<li>In a chat, type <strong>Open Populi setup</strong>. Enter your school&#39;s Populi
+address, paste your key, and press <strong>Connect</strong>.</li>
+<li>Ask away. Looking things up happens right away. For any change, Claude
+shows you a card, and nothing changes until you press <strong>Apply</strong>.</li>
+</ol>
+<div class="btn-row"><a class="btn btn-start" href="guide-install.html">Install it now</a><a class="btn btn-quiet" style="color:inherit;border-color:currentColor" href="https://github.com/Nt-f/populi-connector/releases/latest/download/populi-connector.mcpb">Download the extension</a></div><p class="downloads" data-downloads hidden></p></section>
+<blockquote>
+<p><strong>Independent project.</strong> The Populi connector is free, open-source
+software. It is not made, endorsed or supported by Populi or by Anthropic
+(the maker of Claude).</p>
+</blockquote>
+<h2 id="a-few-words-you39ll-see">A few words you&#39;ll see</h2>
+<ul>
+<li><strong>Populi</strong> is your school&#39;s student information system.</li>
+<li><strong>Claude</strong> is an AI assistant made by Anthropic. <strong>Claude Desktop</strong> is its
+app for Mac and Windows.</li>
+<li><strong>MCP</strong> (Model Context Protocol) is the standard that lets AI apps use
+outside tools, like this connector.</li>
+<li>An <strong>extension</strong> (a <code>.mcpb</code> file) is a one-file package you add to Claude
+Desktop, much like an add-on for a web browser.</li>
+<li>An <strong>API key</strong> is a long password made for an app rather than a person.
+Your Populi admin makes one for you. It starts with <code>sk_</code>.</li>
+<li>The <strong>setup panel</strong> and the <strong>approval card</strong> are small windows that
+appear inside your chat. You use them to set things up and to approve
+changes.</li>
+</ul>
+<h2 id="the-guide">The guide</h2>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What&#39;s in it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="guide-install.html">Installing it</a></td>
+<td>Step-by-step setup for Claude Desktop (recommended) and other AI apps.</td>
+</tr>
+<tr>
+<td><a href="guide-key.html">Getting your API key</a></td>
+<td>What to ask your Populi admin for, and the steps for the admin.</td>
+</tr>
+<tr>
+<td><a href="guide-examples.html">What you can ask</a></td>
+<td>Lots of example requests: reports, lookups, approved changes, and teaching it your school&#39;s words.</td>
+</tr>
+<tr>
+<td><a href="guide-safety.html">Safety and privacy</a></td>
+<td>What it can&#39;t do, how approvals work, where things are kept, and how to remove it.</td>
+</tr>
+<tr>
+<td><a href="guide-troubleshooting.html">When something goes wrong</a></td>
+<td>Common messages and what to do about them.</td>
+</tr>
+</tbody></table>
+<h2 id="how-it-works-in-one-paragraph">How it works, in one paragraph</h2>
+<p>The connector runs on your own computer. When you ask a question, the AI
+works out which Populi data it needs and asks Populi for it, using your
+key. Your key&#39;s Populi roles decide what it can see and change, exactly as
+if you were using Populi yourself. There is no company server in the
+middle. Keep in mind that the answers Populi sends back are shown to the AI
+app you use, so that it can answer you. See
+<a href="guide-safety.html">Safety and privacy</a> for what that means.</p>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

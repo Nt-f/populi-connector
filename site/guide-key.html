@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting your Populi API key · Populi connector for Claude</title>
+  <meta name="claude:search" content="Part of the plain-language guide for the Populi connector for Claude, an open-source extension for school staff: getting a key. Written for non-technical registrars, admissions and office staff.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <img src="icon.png" alt="" width="34" height="34">
+        <span>Populi connector for Claude <small>An open-source community project</small></span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#how">How it works</a></li>
+          <li><a href="guide.html" aria-current="page">Guide</a></li>
+          <li><a href="admins.html">For Populi admins</a></li>
+          <li><a href="https://github.com/Nt-f/populi-connector">Source code</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="guide">
+    <div class="wrap guide-wrap">
+      <nav class="guide-nav" aria-label="Guide"><p>Guide</p><ul><li><a href="guide.html">Start here</a></li><li><a href="guide-install.html">Install</a></li><li><a href="guide-key.html" aria-current="page">Getting a key</a></li><li><a href="guide-examples.html">What you can ask</a></li><li><a href="guide-safety.html">Safety and privacy</a></li><li><a href="guide-troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <article class="prose">
+<h1 id="getting-your-populi-api-key">Getting your Populi API key</h1>
+<p>To use the connector, you need your own <strong>API key</strong>. An API key is a long
+password made for an app instead of a person. It starts with <code>sk_</code>.</p>
+<p>Only a Populi administrator at your school can make one. This page has a
+section for you and a section for your admin.</p>
+<hr>
+<h2 id="for-you">For you</h2>
+<h3 id="what-to-ask-for">What to ask for</h3>
+<p>The setup panel writes the message for you:</p>
+<ol>
+<li>In Claude Desktop, type <strong>Open Populi setup</strong>.</li>
+<li>Open <strong>How to get a key — a message you can send to your Populi admin</strong>.</li>
+<li>Type your name in <strong>Your name</strong>. The message updates.</li>
+<li>Press <strong>Copy message</strong>, and send it to your Populi admin.</li>
+</ol>
+<p>The message says:</p>
+<blockquote>
+<p>Hi, could you create a Populi API key for me to use with Claude?</p>
+<ol>
+<li>In Populi go to Account &amp; Settings → (Account) API → Keys → Add a key.</li>
+<li>Name it: <em>Your name</em> - Claude</li>
+<li>Give it only the roles I need. For looking things up, a read role such
+as Staff or Academic Auditor is enough. Only add a role that can change
+records (e.g. Registrar) if I&#39;ll be making changes through Claude.</li>
+<li>Add me as a Log Viewer of the key, so I can see what it did.</li>
+<li>Copy the key&#39;s token (it starts with sk_) and send it to me privately —
+not in a shared channel.</li>
+</ol>
+<p>Thanks!</p>
+</blockquote>
+<p>It helps to add a line about what you&#39;ll use it for, e.g. <em>&quot;I&#39;d like to look
+up enrollments and balances, and add notes and tags.&quot;</em> Your admin can then
+pick the right roles.</p>
+<h3 id="when-the-key-arrives">When the key arrives</h3>
+<ol>
+<li>Type <strong>Open Populi setup</strong>.</li>
+<li>Paste the key into <strong>API key</strong> and press <strong>Connect</strong> (called <strong>Save and
+test</strong> if a key was saved before).</li>
+<li>The key goes into your computer&#39;s secure storage. After that you don&#39;t
+need it again. Delete the message or email it came in.</li>
+</ol>
+<h3 id="keep-your-key-private">Keep your key private</h3>
+<p>Your key works like your password, so treat it the same way.</p>
+<ul>
+<li><strong>Don&#39;t</strong> paste it into a chat with the AI. Only paste it into the setup
+panel (or, in apps without the panel, into the app&#39;s MCP settings).</li>
+<li><strong>Don&#39;t</strong> put it in a shared document, a shared drive, a ticket, or a team
+chat.</li>
+<li><strong>Don&#39;t</strong> share your key with a colleague. They should get their own. One
+key per person means Populi&#39;s records show who did what.</li>
+<li><strong>If you think someone else has seen it</strong>, tell your Populi admin. They can
+delete it and make you a new one in a minute.</li>
+</ul>
+<hr>
+<h2 id="for-your-populi-admin">For your Populi admin</h2>
+<p>Thank you for helping! Here is everything you need.</p>
+<h3 id="why-one-key-per-person">Why one key per person?</h3>
+<p>Populi API v2 doesn&#39;t offer a &quot;Sign in with Populi&quot; button for apps. Apps
+get access with API keys, and each key has its own Populi roles. Giving each
+person their own key means:</p>
+<ul>
+<li>Populi&#39;s API log shows exactly which person did what;</li>
+<li>you can switch off one person&#39;s access without affecting anyone else;</li>
+<li>each person gets only the access they need.</li>
+</ul>
+<h3 id="making-the-key">Making the key</h3>
+<ol>
+<li>In Populi, go to <strong>Account &amp; Settings → (Account) API → Keys</strong>, and add
+a key.</li>
+<li>Name it <strong><code>&lt;Person&#39;s name&gt; - Claude</code></strong>, for example &quot;Jordan Smith -
+Claude&quot;. This makes it easy to find later.</li>
+<li>Give it the <strong>fewest roles</strong> the person needs (see below).</li>
+<li>Make the person a <strong>Log Viewer</strong> of the key. They can then see in Populi
+what their key has done.</li>
+<li>Send them the key&#39;s token (it starts with <code>sk_</code>) <strong>privately</strong>, for
+example by a direct message, never in a shared channel.</li>
+</ol>
+<h3 id="choosing-roles-the-fewest-that-do-the-job">Choosing roles: the fewest that do the job</h3>
+<p>The key&#39;s roles are the hard limit. The connector can never see or do more
+than the key allows, whatever its own settings say. So start small. You can
+always add a role later.</p>
+<p>Each Populi API route lists which roles may use it. Here are some common
+ones, taken from Populi&#39;s API documentation:</p>
+<table>
+<thead>
+<tr>
+<th>To let them...</th>
+<th>Roles that allow it (any one of these)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Find people, see contact details, tags, holds</td>
+<td>Staff</td>
+</tr>
+<tr>
+<td>Add or remove tags, create and complete to-dos</td>
+<td>Staff (to-dos: Staff or Faculty)</td>
+</tr>
+<tr>
+<td>See terms, course sections, enrollments, transcripts, degree audits, advisees</td>
+<td>Academic Auditor, Academic Admin, or Registrar</td>
+</tr>
+<tr>
+<td>See attendance details</td>
+<td>Academic Auditor, Academic Admin, or Registrar</td>
+</tr>
+<tr>
+<td>Run saved Data Slicer reports</td>
+<td>Academic Auditor or Academic Admin</td>
+</tr>
+<tr>
+<td>See applications, inquiries and leads</td>
+<td>Admissions Auditor, Admissions, Admissions Admin, Academic Admin, or Registrar</td>
+</tr>
+<tr>
+<td>See student balances and aid awards</td>
+<td>Financial Aid, Financial Auditor, Student Billing, or Financial Admin</td>
+</tr>
+</tbody></table>
+<p>Some suggestions:</p>
+<ul>
+<li><strong>Most staff who mainly look things up:</strong> Staff, plus an <em>Auditor</em> role
+for their area (Academic Auditor, Admissions Auditor or Financial
+Auditor). Auditor roles can see but not change records.</li>
+<li><strong>Someone who will also make changes through the connector:</strong> add the role
+they already use for those changes in Populi (for example Registrar), and
+only if they really need to do it from the AI.</li>
+<li><strong>Never</strong> give an API key a broad admin role (such as Account Admin) just
+to make things easier.</li>
+</ul>
+<p>The connector adds its own second layer of limits too. By default it will
+only suggest notes, tags and to-dos, and nothing happens without the
+person pressing <strong>Apply</strong>. See <a href="guide-safety.html">Safety and privacy</a>.
+Changes to user accounts, roles and backups are always blocked by the
+connector, whatever the key allows.</p>
+<h3 id="keeping-an-eye-on-it">Keeping an eye on it</h3>
+<ul>
+<li><strong>Populi&#39;s API log</strong> shows every call each key makes. The person you made
+a Log Viewer can see their own key&#39;s log as well.</li>
+<li>Each person&#39;s computer also keeps its own log of changes made through the
+connector. See <a href="guide-safety.html#the-change-log">Safety and privacy</a>.</li>
+<li><strong>When someone leaves or changes jobs</strong>, delete or adjust their key in the
+same place you made it.</li>
+</ul>
+<hr>
+<h2 id="practice-first-with-a-sandbox-key">Practice first with a sandbox key</h2>
+<p>Many schools have a <strong>sandbox</strong>: a separate practice copy of Populi with its
+own web address. It&#39;s a safe place to try the connector, especially making
+changes.</p>
+<ul>
+<li>A sandbox key starts with <strong><code>sk_sandbox_</code></strong>.</li>
+<li><strong>Sandbox keys only work on the sandbox site, and live keys only work on
+your live site.</strong> The address and the key must match. If they don&#39;t,
+Populi refuses the key (see <a href="guide-troubleshooting.html#populi-didnt-accept-the-api-key">Troubleshooting</a>).</li>
+<li>To get one, your admin makes the key while signed in to the <strong>sandbox</strong>
+site, using the same steps as above.</li>
+<li>In the setup panel, enter the <strong>sandbox</strong> address (copy it from your
+browser when you&#39;re signed in to the sandbox) and the sandbox key.</li>
+</ul>
+<p>You always know where you are:</p>
+<ul>
+<li>the setup panel says <em>&quot;This is a sandbox copy of Populi: changes don&#39;t
+affect real records.&quot;</em> or <em>&quot;This is your live Populi. Every change you
+approve is real.&quot;</em>;</li>
+<li>every approval card shows <strong>Sandbox</strong> or <strong>Live Populi</strong> at the top.</li>
+</ul>
+<p>The sandbox may have older or less data than your live site, so reports
+there won&#39;t match real numbers. Use it to learn how changes work, then
+switch to your live key.</p>
+<p>To switch, open the setup panel, change the address, paste the other key,
+and press <strong>Save and test</strong> (or <strong>Connect</strong>).</p>
+
+      </article>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <p><strong>Independent project.</strong> Populi connector for Claude is a community project. It is not made, endorsed or supported by Populi or by Anthropic.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="downloads.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "manifest_version": "0.3",
+  "name": "populi-connector",
+  "display_name": "Populi",
+  "version": "0.1.0",
+  "description": "Look things up in Populi and make approved changes, in plain language.",
+  "long_description": "Connects Claude to your school's Populi (API v2) with your own Populi API key.\n\n- Looking things up runs right away.\n- Changes are only proposed: you see what will change and press Apply. Claude can't apply anything itself.\n- You choose which kinds of changes Claude may suggest; your key's Populi roles still apply.\n- It learns as it goes: how Populi's API behaves, your school's terms, and how you like to work. Optionally shared with colleagues through a shared folder.\n\nEverything runs on your computer. Your key stays in your computer's secure storage and is only sent to your school's Populi.\n\nAn independent connector; not made or endorsed by Populi.",
+  "author": {
+    "name": "Populi Connector contributors"
+  },
+  "homepage": "https://populi.nt-wrks.xyz",
+  "documentation": "https://populi.nt-wrks.xyz/guide.html",
+  "support": "https://github.com/Nt-f/populi-connector/issues",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Nt-f/populi-connector"
+  },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.mjs"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "populi_setup",
+      "description": "Open the setup panel: school address, API key, what Claude may change."
+    },
+    {
+      "name": "populi_find_api",
+      "description": "Find the right Populi API v2 route for a question."
+    },
+    {
+      "name": "populi_read",
+      "description": "Look something up in Populi (read-only)."
+    },
+    {
+      "name": "populi_propose_edit",
+      "description": "Propose a change; you approve it on a card before anything happens."
+    },
+    {
+      "name": "populi_change_status",
+      "description": "Check whether a proposed change was applied."
+    },
+    {
+      "name": "populi_recent_changes",
+      "description": "Changes made through this connector on this computer."
+    },
+    {
+      "name": "populi_remember",
+      "description": "Save a note for next time (API quirk, school term, preference)."
+    },
+    {
+      "name": "populi_recall",
+      "description": "Look up saved notes."
+    },
+    {
+      "name": "populi_forget",
+      "description": "Remove a saved note."
+    }
+  ],
+  "keywords": [
+    "populi",
+    "school",
+    "registrar",
+    "student information system",
+    "education"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}

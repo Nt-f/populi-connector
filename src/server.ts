@@ -1,0 +1,716 @@
+// The MCP server: tools Claude uses, plus app-only tools the setup panel
+// and the approval card call. Read routes run right away; edit routes are
+// only proposed, and applied by the person (see guard.ts).
+import { mkdirSync, readFileSync, existsSync, writeFileSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { McpServer } from "@modelcontextprotocol/server";
+import { getUiCapability, registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
+import * as z from "zod/v4";
+import { catalog, describeRoute, getRoute, matchPath, searchRoutes, showRouteFor, type Route } from "./catalog.ts";
+import { EDIT_CATEGORIES, isDelete, categoryOf, type CategoryId } from "./categories.ts";
+import { blockedReason, diff, EditDesk, previewText, type PendingEdit } from "./guard.ts";
+import { KeyStore } from "./keystore.ts";
+import { Knowledge, type NoteKind } from "./knowledge.ts";
+import { fillPath, isPopuliHost, normalizeSite, placeholders, PopuliClient, PopuliError, type Json } from "./populi.ts";
+import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.ts";
+import SETUP_HTML from "../build/ui/setup.html";
+import EDIT_HTML from "../build/ui/edit.html";
+
+export const VERSION = "0.1.0";
+const SETUP_URI = "ui://populi/setup.html";
+const EDIT_URI = "ui://populi/edit.html";
+/** Largest JSON text handed back to Claude from one read. */
+const MAX_TEXT = 90_000;
+
+type ToolResult = {
+  content: { type: "text"; text: string }[];
+  structuredContent?: Record<string, unknown>;
+  _meta?: Record<string, unknown>;
+  isError?: boolean;
+};
+
+const text = (t: string, extra: Partial<ToolResult> = {}): ToolResult => ({ content: [{ type: "text", text: t }], ...extra });
+const fail = (t: string): ToolResult => ({ content: [{ type: "text", text: t }], isError: true });
+
+export interface Deps {
+  dir?: string;
+  fetch?: typeof fetch;
+  /** Faster pacing in tests. */
+  interval?: number;
+}
+
+export async function createServer(deps: Deps = {}) {
+  const dir = deps.dir ?? dataDir();
+  let settings: Settings = loadSettings(dir);
+  const keys = new KeyStore(dir);
+  const knowledge = new Knowledge(dir, settings.installId, settings.sharedDir);
+  const desk = new EditDesk(dir);
+
+  // Environment overrides (developers, testing against a sandbox).
+  const envSite = process.env.POPULI_SITE;
+  const envKey = process.env.POPULI_API_KEY;
+
+  let client: PopuliClient | null = null;
+  async function getClient(): Promise<PopuliClient> {
+    if (client) return client;
+    const site = envSite ? normalizeSite(envSite) : settings.site;
+    if (!site) throw new PopuliError("Populi isn't set up yet. Ask Claude to open the Populi setup.", 0, "not_setup");
+    const key = envKey ?? (await keys.load(site));
+    if (!key) throw new PopuliError("No API key is saved for Populi yet. Ask Claude to open the Populi setup.", 0, "no_key");
+    client = new PopuliClient({ site, key, fetch: deps.fetch, interval: deps.interval });
+    return client;
+  }
+
+  function instructions(): string {
+    const learned = knowledge.digest();
+    return [
+      "Populi connector (Populi API v2). The people using this are school staff, usually not technical: answer in plain language, never show raw JSON unless asked, and name records the way Populi's screens do.",
+      "",
+      "How to work:",
+      "1. If a call says Populi isn't set up, call populi_setup so the person can enter their school's address and API key.",
+      "2. Find the right route with populi_find_api (it searches all 699 documented API v2 routes and returns what this connector has learned about them). Then call populi_read for reads.",
+      "3. Reads run right away. Use expand to get related records in one call; Populi allows about 50 calls a minute.",
+      "4. To change anything, call populi_propose_edit. It shows the person an approval card with the before/after; the change happens only if they press Apply. Never claim a change was made until the card says so. Propose one change per call and say what it is in plain words.",
+      "5. When you learn something that would help next time, save it with populi_remember: an API quirk (kind quirk), the school's own words for Populi things (kind glossary, e.g. a program or term name and its id), or how this person likes to work (kind preference). Never put student personal data (names with grades, emails, phone numbers, SSNs, birthdates) in notes.",
+      "6. If an edit is blocked by the connector's settings or by the key's Populi roles, say so plainly and tell the person who can change it.",
+      "",
+      learned ? `Learned so far (more via populi_recall):\n${learned}` : "",
+    ]
+      .filter((l) => l !== undefined)
+      .join("\n");
+  }
+
+  const server = new McpServer({ name: "populi-connector", version: VERSION }, { instructions: instructions() });
+
+  const uiSupported = () => !!getUiCapability(server.server.getClientCapabilities());
+  const elicitSupported = () => !!server.server.getClientCapabilities()?.elicitation;
+
+  // ---------------------------------------------------------------- UI resources
+  registerAppResource(server, "Populi setup", SETUP_URI, { description: "Set up the Populi connector." }, async () => ({
+    contents: [{ uri: SETUP_URI, mimeType: RESOURCE_MIME_TYPE, text: SETUP_HTML }],
+  }));
+  registerAppResource(server, "Populi change approval", EDIT_URI, { description: "Approve or cancel a proposed Populi change." }, async () => ({
+    contents: [{ uri: EDIT_URI, mimeType: RESOURCE_MIME_TYPE, text: EDIT_HTML }],
+  }));
+
+  // ---------------------------------------------------------------- setup
+  async function state() {
+    const site = envSite ? normalizeSite(envSite) : settings.site;
+    const hasKey = !!envKey || (site ? !!(await keys.load(site)) : false);
+    const notes = knowledge.all();
+    return {
+      site,
+      siteFromEnv: !!envSite,
+      hasKey,
+      keyStorage: envKey ? "environment" : settings.keyStorage ?? null,
+      sandbox: settings.sandbox ?? null,
+      userName: settings.userName,
+      categories: EDIT_CATEGORIES.map((c) => ({ id: c.id, label: c.label, hint: c.hint, on: !c.locked && !!settings.edits[c.id], locked: !!c.locked })),
+      allowDeletes: settings.allowDeletes,
+      sharedDir: settings.sharedDir,
+      sharedDirOk: settings.sharedDir ? existsSync(settings.sharedDir) : null,
+      dataDir: dir,
+      notes: {
+        quirks: notes.filter((n) => n.kind === "quirk").length,
+        glossary: notes.filter((n) => n.kind === "glossary").length,
+        preferences: notes.filter((n) => n.kind === "preference").length,
+      },
+      docsUpdated: catalog.docs_updated,
+      routes: catalog.routes.length,
+      version: VERSION,
+    };
+  }
+
+  async function test(): Promise<{ ok: boolean; sandbox?: boolean; message: string; timezone?: string }> {
+    try {
+      const c = await getClient();
+      const r = await c.call("GET", "/timezone");
+      // Not every response carries "sandbox" (/timezone doesn't), but keys
+      // only work in their own environment: a working sk_sandbox_ key means
+      // the sandbox, a working live key means live.
+      const sandbox = typeof r.json?.sandbox === "boolean" ? r.json.sandbox : c.isSandboxKey;
+      if (settings.sandbox !== sandbox) {
+        settings.sandbox = sandbox;
+        saveSettings(settings, dir);
+      }
+      return {
+        ok: true,
+        sandbox,
+        timezone: r.json?.timezone ?? r.json?.name,
+        message: sandbox ? "Connected to a SANDBOX copy of Populi. Changes here don't touch real records." : "Connected to your LIVE Populi.",
+      };
+    } catch (e: any) {
+      return { ok: false, message: e?.message ?? String(e) };
+    }
+  }
+
+  function statusLine(s: Awaited<ReturnType<typeof state>>) {
+    if (!s.site) return "Populi isn't set up yet.";
+    if (!s.hasKey) return `Populi address is ${s.site}, but no API key is saved yet.`;
+    const on = s.categories.filter((c) => c.on).map((c) => c.label);
+    return `Set up for ${s.site}${s.sandbox ? " (sandbox)" : s.sandbox === false ? " (live)" : ""}. Edits allowed: ${on.length ? on.join(", ") : "none"}${s.allowDeletes ? ", including deletes" : ""}.`;
+  }
+
+  registerAppTool(
+    server,
+    "populi_setup",
+    {
+      title: "Populi setup",
+      description:
+        "Opens the Populi setup panel, where the person enters their school's Populi address and their own API key, tests the connection, and chooses which kinds of edits Claude may propose. Use it when Populi isn't set up, the key stopped working, or the person wants to change what's allowed. Returns the current setup status.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+      _meta: { ui: { resourceUri: SETUP_URI, entrypoints: [{ type: "global" }] } },
+    },
+    async () => {
+      const s = await state();
+      return text(`${statusLine(s)} The setup panel is open for the person.`, { structuredContent: s, _meta: { "populi/setup-token": issueSetupToken() } });
+    },
+  );
+
+  // Settings can only be changed by the setup panel: it receives a token in
+  // populi_setup's _meta (never shown to the model) and must send it back.
+  const setupTokens = new Map<string, number>();
+  const issueSetupToken = () => {
+    const t = randomBytes(24).toString("base64url");
+    for (const [k, exp] of setupTokens) if (exp < Date.now()) setupTokens.delete(k);
+    setupTokens.set(t, Date.now() + 4 * 3600_000);
+    return t;
+  };
+  const checkSetupToken = (t: string | undefined) => !!t && (setupTokens.get(t) ?? 0) > Date.now();
+
+  const appOnly = (uri: string) => ({ ui: { resourceUri: uri, visibility: ["app"] as ("app" | "model")[] } });
+
+  registerAppTool(
+    server,
+    "setup_state",
+    { description: "Setup panel: current state.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
+    async () => {
+      const s = await state();
+      return text(statusLine(s), { structuredContent: s });
+    },
+  );
+
+  registerAppTool(
+    server,
+    "setup_save",
+    {
+      description: "Setup panel: save settings.",
+      inputSchema: z.object({
+        token: z.string(),
+        site: z.string().optional(),
+        key: z.string().optional(),
+        userName: z.string().max(80).optional(),
+        edits: z.record(z.string(), z.boolean()).optional(),
+        allowDeletes: z.boolean().optional(),
+        sharedDir: z.string().optional(),
+      }),
+      _meta: appOnly(SETUP_URI),
+    },
+    async (a) => {
+      if (!checkSetupToken(a.token)) return fail("Settings can only be changed from the setup panel. Reopen it with populi_setup.");
+      try {
+        if (a.site !== undefined) {
+          const site = normalizeSite(a.site);
+          if (site && !isPopuliHost(site)) return fail(`${site} isn't a Populi address. It usually looks like yourschool.populiweb.com.`);
+          if (site !== settings.site) {
+            settings.site = site;
+            settings.sandbox = undefined;
+          }
+        }
+        if (a.key !== undefined && a.key.trim()) {
+          const key = a.key.trim();
+          if (!/^sk_[A-Za-z0-9_]+$/.test(key)) return fail("That doesn't look like a Populi API key. Keys start with sk_ (sandbox keys with sk_sandbox_).");
+          if (!settings.site) return fail("Enter your school's Populi address first.");
+          settings.keyStorage = await keys.save(settings.site, key);
+        }
+        if (a.userName !== undefined) settings.userName = a.userName.trim();
+        if (a.edits)
+          for (const [id, on] of Object.entries(a.edits)) {
+            const c = EDIT_CATEGORIES.find((x) => x.id === id);
+            if (c && !c.locked) settings.edits[id as CategoryId] = on;
+          }
+        if (a.allowDeletes !== undefined) settings.allowDeletes = a.allowDeletes;
+        if (a.sharedDir !== undefined) {
+          const d = a.sharedDir.trim();
+          if (d) {
+            if (!existsSync(d) || !statSync(d).isDirectory()) return fail(`Can't find the folder "${d}". Check the path, or leave it empty to keep learnings on this computer only.`);
+            writeFileSync(join(d, ".populi-connector-check"), "ok");
+          }
+          settings.sharedDir = d;
+          knowledge.setSharedDir(d);
+        }
+        saveSettings(settings, dir);
+        client = null;
+        const t = a.key || a.site ? await test() : undefined;
+        return text(`Saved. ${t ? t.message : ""}`, { structuredContent: { ...(await state()), test: t ?? null, saved: true } });
+      } catch (e: any) {
+        return fail(e?.message ?? String(e));
+      }
+    },
+  );
+
+  registerAppTool(
+    server,
+    "setup_test",
+    { description: "Setup panel: test the connection.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
+    async () => {
+      client = null;
+      const t = await test();
+      return text(t.message, { structuredContent: { ...(await state()), test: t } });
+    },
+  );
+
+  registerAppTool(
+    server,
+    "setup_remove_key",
+    { description: "Setup panel: remove the saved key.", inputSchema: z.object({ token: z.string() }), _meta: appOnly(SETUP_URI) },
+    async ({ token }) => {
+      if (!checkSetupToken(token)) return fail("Only the setup panel can do this.");
+      if (settings.site) await keys.remove(settings.site);
+      settings.keyStorage = undefined;
+      saveSettings(settings, dir);
+      client = null;
+      return text("Key removed from this computer.", { structuredContent: await state() });
+    },
+  );
+
+  // ---------------------------------------------------------------- discovery
+  server.registerTool(
+    "populi_find_api",
+    {
+      title: "Find Populi API routes",
+      description:
+        "Searches the Populi API v2 documentation (all routes) for what you need, in plain words (e.g. 'student enrollments this term', 'add tag to person'), and returns matching routes with their parameters, examples, and anything this connector has learned about them. Pass route to get one route's full details (all filter fields, expandable records, required Populi roles).",
+      inputSchema: z.object({
+        query: z.string().describe("What you're looking for, in plain words.").optional(),
+        route: z.string().describe("A route id from an earlier result, for full details.").optional(),
+        kind: z.enum(["read", "edit"]).optional().describe("Only reads or only edits."),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ query, route, kind }) => {
+      if (route) {
+        const r = getRoute(route);
+        if (!r) return fail(`No route "${route}". Search with query instead.`);
+        const notes = knowledge.recall(r.id, [r.id], 10);
+        const blocked = r.kind === "edit" ? blockedReason(r, settings) : null;
+        return text(
+          JSON.stringify(
+            {
+              ...describeRoute(r, true),
+              path_ids: placeholders(r.path),
+              ...(blocked ? { blocked } : {}),
+              learned: notes.map((n) => ({ id: n.id, kind: n.kind, note: n.text })),
+              object_fields: catalog.models[r.model]?.attributes.map((a) => `${a.name}: ${a.type}`),
+            },
+            null,
+            1,
+          ),
+        );
+      }
+      if (!query) return fail("Give a query or a route.");
+      const found = searchRoutes(query, { kind, limit: 8, boost: (r) => Math.min(knowledge.used(r.id), 10) * 0.4 });
+      const notes = knowledge.recall(query, found.map((r) => r.id), 8);
+      return text(
+        JSON.stringify(
+          {
+            routes: found.map((r) => ({
+              ...describeRoute(r),
+              path_ids: placeholders(r.path),
+              ...(r.kind === "edit" && blockedReason(r, settings) ? { blocked: blockedReason(r, settings) } : {}),
+            })),
+            learned: notes.map((n) => ({ id: n.id, kind: n.kind, topic: n.topic, note: n.text })),
+            tip: found.length ? "Call populi_read with a read route, or populi_propose_edit with an edit route." : "Nothing matched; try other words.",
+          },
+          null,
+          1,
+        ),
+      );
+    },
+  );
+
+  // ---------------------------------------------------------------- reads
+  function resolveRoute(route: string): Route | undefined {
+    const m = route.trim().match(/^(GET|POST|PUT|DELETE)\s+(\S+)$/i);
+    return m ? matchPath(m[1], m[2]) : getRoute(route);
+  }
+
+  server.registerTool(
+    "populi_read",
+    {
+      title: "Read from Populi",
+      description:
+        "Runs a read-only Populi API v2 route and returns the data. route is a route id from populi_find_api (e.g. 'people.show') or 'GET /path'. ids fills the (placeholders) in the route's path, e.g. {person: 123}. params are the route's parameters (filter, expand, page...). pages fetches several pages of a long list (max 10). Edit routes are refused: use populi_propose_edit.",
+      inputSchema: z.object({
+        route: z.string(),
+        ids: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+        params: z.record(z.string(), z.any()).optional(),
+        pages: z.number().int().min(1).max(10).optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ route, ids, params, pages }) => {
+      const r = resolveRoute(route);
+      if (!r) return fail(`Unknown route "${route}". Use populi_find_api to find it.`);
+      if (r.kind !== "read") return fail(`${r.id} changes data in Populi (${r.why ?? "edit"}), so it can't run as a read. Use populi_propose_edit; the person approves it first.`);
+      let path: string;
+      try {
+        path = fillPath(r.path, ids ?? {});
+      } catch (e: any) {
+        return fail(e.message);
+      }
+      try {
+        const c = await getClient();
+        const p = { ...(params ?? {}) } as Record<string, Json>;
+        const first = await c.call("GET", path, p);
+        if (first.file) {
+          const saved = saveFile(first.file, r);
+          knowledge.succeeded(r.id, params);
+          return text(`Populi returned a file. Saved to: ${saved}`);
+        }
+        let json = first.json;
+        if (pages && pages > 1 && json?.object === "list" && json.has_more) {
+          const data = [...(json.data ?? [])];
+          let page = (json.page ?? 1) as number;
+          while (json.has_more && page < (first.json.page ?? 1) + pages - 1) {
+            page++;
+            json = (await c.call("GET", path, { ...p, page })).json;
+            data.push(...(json.data ?? []));
+          }
+          json = { ...json, data, pages_fetched: `${first.json.page ?? 1}-${page}` };
+        }
+        const learnedNote = knowledge.succeeded(r.id, params);
+        let out = JSON.stringify(json);
+        let note = "";
+        if (out.length > MAX_TEXT && Array.isArray(json?.data)) {
+          let n = json.data.length;
+          while (n > 1 && JSON.stringify({ ...json, data: json.data.slice(0, n) }).length > MAX_TEXT) n = Math.floor(n * 0.7);
+          out = JSON.stringify({ ...json, data: json.data.slice(0, n) });
+          note = `\n[Showing ${n} of ${json.data.length} records here; narrow with a filter, or use fewer expands.]`;
+        } else if (out.length > MAX_TEXT) {
+          out = out.slice(0, MAX_TEXT);
+          note = "\n[Cut off: the answer was very long. Ask for less (fewer expands, a filter).]";
+        }
+        if (json?.sandbox) note += "\n(This is a sandbox copy of Populi.)";
+        if (learnedNote) note += `\n(Learned for next time: ${learnedNote.text})`;
+        return text(out + note);
+      } catch (e: any) {
+        return failCall(r, params, e);
+      }
+    },
+  );
+
+  function failCall(r: Route, params: unknown, e: any): ToolResult {
+    const msg = e?.message ?? String(e);
+    if (e instanceof PopuliError && e.status >= 400 && e.status < 500 && e.status !== 429 && e.status !== 401) knowledge.failed(r.id, params, msg);
+    if (e instanceof PopuliError && e.status === 403)
+      knowledge.add("quirk", r.id, `This computer's API key was refused for ${r.id} (missing Populi role). Roles that can: ${(r.roles ?? []).join(", ") || "see docs"}.`, "auto");
+    const notes = knowledge.recall(r.id, [r.id], 5);
+    const hint = notes.length ? `\nWhat's known about this route:\n${notes.map((n) => `- ${n.text}`).join("\n")}` : "";
+    const docs = e instanceof PopuliError && e.status === 400 ? `\nParameters: ${JSON.stringify(describeRoute(r).params)}` : "";
+    return fail(`${msg}${hint}${docs}`);
+  }
+
+  function saveFile(file: { bytes: Uint8Array; contentType: string; filename?: string }, r: Route): string {
+    const folder = join(homedir(), "Downloads", "Populi");
+    mkdirSync(folder, { recursive: true });
+    const ext = file.contentType.includes("pdf") ? ".pdf" : file.contentType.includes("csv") ? ".csv" : file.contentType.includes("sheet") || file.contentType.includes("excel") ? ".xlsx" : "";
+    const name = basename(file.filename || `${r.id}-${new Date().toISOString().replace(/[:.]/g, "-")}${ext}`).replace(/[^\w .()-]/g, "_");
+    const f = join(folder, name);
+    writeFileSync(f, file.bytes);
+    return f;
+  }
+
+  // ---------------------------------------------------------------- edits
+  registerAppTool(
+    server,
+    "populi_propose_edit",
+    {
+      title: "Propose a Populi change",
+      description:
+        "Proposes ONE change to Populi and shows the person an approval card with what will change (current value → new value). Nothing is changed unless the person presses Apply on the card; you will not be told the token and cannot apply it yourself. route is an edit route id from populi_find_api (or 'POST /path'); ids fills the path's (placeholders); params are the route's parameters; summary is one plain sentence saying what the change does, naming the person or record (e.g. \"Add the tag 'Scholarship 2027' to Sarah Cohen\").",
+      inputSchema: z.object({
+        route: z.string(),
+        ids: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+        params: z.record(z.string(), z.any()).optional(),
+        summary: z.string().min(5).max(300),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+      _meta: { ui: { resourceUri: EDIT_URI } },
+    },
+    async ({ route, ids, params, summary }, ctx) => {
+      const r = resolveRoute(route);
+      if (!r) return fail(`Unknown route "${route}". Use populi_find_api to find it.`);
+      if (r.kind !== "edit") return fail(`${r.id} only reads data; use populi_read.`);
+      const blocked = blockedReason(r, settings);
+      if (blocked) return fail(blocked);
+      let path: string;
+      try {
+        path = fillPath(r.path, ids ?? {});
+      } catch (e: any) {
+        return fail(e.message);
+      }
+      const missing = r.params.filter((p) => p.required && !(params && p.name in params)).map((p) => p.name);
+      if (missing.length) return fail(`Missing required parameter${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. ${JSON.stringify(describeRoute(r).params)}`);
+      const known = new Set([...r.params.map((p) => p.name), "actions"]);
+      const unknown = Object.keys(params ?? {}).filter((k) => !known.has(k));
+
+      let c: PopuliClient;
+      try {
+        c = await getClient();
+      } catch (e: any) {
+        return fail(e.message);
+      }
+      // What it looks like now, and whose record it is.
+      let before: unknown;
+      const sr = showRouteFor(r);
+      if (sr) {
+        try {
+          const srPath = fillPath(sr.path, ids ?? {});
+          before = (await c.call("GET", srPath)).json;
+          if (before && (before as any).object === "list") before = undefined;
+        } catch {}
+      }
+      let subject: string | undefined;
+      // Name the person only when the change is to their record.
+      const ph = placeholders(r.path);
+      const personId = ph.includes("person") ? (ids?.person ?? ids?.person_id) : r.model === "people" && ph.length === 1 ? (ids?.id ?? ids?.[ph[0]]) : undefined;
+      if (personId !== undefined) {
+        try {
+          const p = (await c.call("GET", fillPath("/people/(person)", { person: personId }))).json;
+          subject = [p?.preferred_name || p?.first_name, p?.last_name].filter(Boolean).join(" ") + ` (Populi id ${p?.id})`;
+        } catch {}
+      }
+      const destructive = isDelete(r);
+      const e = desk.create({
+        route: r,
+        path,
+        params: (params ?? {}) as Record<string, Json>,
+        summary,
+        category: categoryOf(r.model),
+        destructive,
+        sandbox: settings.sandbox ?? (c.isSandboxKey ? true : undefined),
+        site: c.site,
+        subject,
+        changes: diff(r, (params ?? {}) as Record<string, Json>, before, destructive),
+        before,
+      });
+      const card = cardData(e, unknown);
+
+      if (uiSupported()) {
+        return text(
+          `Waiting for the person to approve this change on the card (change ${e.id}):\n${previewText(e)}\n\nIt has NOT been made yet. Don't propose it again; the card will show the result. If they want something different, propose a new change.`,
+          { structuredContent: card, _meta: { "populi/token": e.token } },
+        );
+      }
+      if (elicitSupported()) {
+        const answer = await ctx.mcpReq.elicitInput({
+          mode: "form",
+          message: `Approve this change to Populi?\n\n${previewText(e)}`,
+          requestedSchema: { type: "object", properties: { approve: { type: "boolean", title: "Yes, make this change", default: false } }, required: ["approve"] },
+        });
+        if (answer.action === "accept" && (answer.content as any)?.approve === true) {
+          desk.claim(e.id, e.token);
+          const res = await applyEdit(e);
+          return text(res.message, { isError: !res.ok });
+        }
+        desk.cancel(e.id, e.token);
+        return text("The person didn't approve the change. Nothing was changed.");
+      }
+      desk.cancel(e.id, e.token);
+      return fail("This Claude app can't show the approval card, so edits can't be made here. Use Claude Desktop, or make the change in Populi.");
+    },
+  );
+
+  function cardData(e: PendingEdit, unknown: string[] = []) {
+    return {
+      id: e.id,
+      summary: e.summary,
+      subject: e.subject ?? null,
+      site: e.site,
+      sandbox: e.sandbox ?? null,
+      category: e.category.label,
+      destructive: e.destructive,
+      call: `${e.route.method} ${e.path}`,
+      route: e.route.id,
+      changes: e.changes,
+      params: e.params,
+      warnings: unknown.length ? [`Populi's documentation doesn't list ${unknown.join(", ")} for this route; Populi may ignore ${unknown.length > 1 ? "them" : "it"}.`] : [],
+      status: e.status,
+      outcome: e.outcome ?? null,
+      expiresAt: e.expiresAt,
+    };
+  }
+
+  async function applyEdit(e: PendingEdit): Promise<{ ok: boolean; message: string; result?: unknown }> {
+    try {
+      const c = await getClient();
+      // Re-check: settings may have changed since the proposal.
+      const blocked = blockedReason(e.route, settings);
+      if (blocked) {
+        desk.finish(e, "cancelled", blocked, undefined, settings.userName);
+        return { ok: false, message: blocked };
+      }
+      const res = await c.call(e.route.method, e.path, e.params, true);
+      const result = res.json;
+      const id = result?.id ? ` (Populi id ${result.id})` : "";
+      const msg = `Done: ${e.summary}${id}.`;
+      desk.finish(e, "applied", msg, result, settings.userName);
+      const learned = knowledge.succeeded(e.route.id, e.params);
+      return { ok: true, message: msg + (learned ? ` Learned: ${learned.text}` : ""), result };
+    } catch (err: any) {
+      const msg = err?.message ?? String(err);
+      if (err instanceof PopuliError && err.uncertain) {
+        desk.finish(e, "uncertain", msg, undefined, settings.userName);
+        return { ok: false, message: msg };
+      }
+      if (err instanceof PopuliError && err.status >= 400 && err.status < 500) knowledge.failed(e.route.id, e.params, msg);
+      desk.finish(e, "failed", msg, undefined, settings.userName);
+      return { ok: false, message: `Not changed. ${msg}` };
+    }
+  }
+
+  registerAppTool(
+    server,
+    "edit_apply",
+    {
+      description: "Approval card: apply the change the person approved.",
+      inputSchema: z.object({ id: z.string(), token: z.string() }),
+      _meta: appOnly(EDIT_URI),
+    },
+    async ({ id, token }) => {
+      let e: PendingEdit;
+      try {
+        e = desk.claim(id, token);
+      } catch (err: any) {
+        return fail(err.message);
+      }
+      const res = await applyEdit(e);
+      return text(res.message, { structuredContent: cardData(e), isError: !res.ok });
+    },
+  );
+
+  registerAppTool(
+    server,
+    "edit_cancel",
+    {
+      description: "Approval card: cancel the proposed change.",
+      inputSchema: z.object({ id: z.string(), token: z.string() }),
+      _meta: appOnly(EDIT_URI),
+    },
+    async ({ id, token }) => {
+      try {
+        const e = desk.cancel(id, token);
+        return text("Cancelled. Nothing was changed.", { structuredContent: cardData(e) });
+      } catch (err: any) {
+        return fail(err.message);
+      }
+    },
+  );
+
+  registerAppTool(
+    server,
+    "edit_status",
+    {
+      description: "Approval card: current status of a proposed change.",
+      inputSchema: z.object({ id: z.string() }),
+      _meta: appOnly(EDIT_URI),
+    },
+    async ({ id }) => {
+      const e = desk.get(id);
+      if (!e) return fail("This change is no longer available.");
+      return text(e.status, { structuredContent: cardData(e) });
+    },
+  );
+
+  server.registerTool(
+    "populi_change_status",
+    {
+      title: "Check a proposed change",
+      description: "Tells whether a change proposed with populi_propose_edit was applied, cancelled, or is still waiting for the person. Use it when the person says they approved (or didn't).",
+      inputSchema: z.object({ id: z.string().describe("The change id, like e1a2b3c4.") }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ id }) => {
+      const e = desk.get(id);
+      if (!e) return fail("No such change in this session.");
+      const s = { pending: "still waiting for the person to press Apply or Cancel", applying: "being applied now", applied: "applied", cancelled: "cancelled", failed: "failed", uncertain: "uncertain: check Populi", expired: "expired" }[e.status];
+      return text(`${e.summary}: ${s}.${e.outcome ? ` ${e.outcome}` : ""}`);
+    },
+  );
+
+  server.registerTool(
+    "populi_recent_changes",
+    {
+      title: "Recent Populi changes from this computer",
+      description: "Lists the most recent changes made (or attempted) through this connector on this computer, from its local audit log.",
+      inputSchema: z.object({ count: z.number().int().min(1).max(100).optional() }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ count }) => {
+      const f = join(dir, "audit-log.jsonl");
+      if (!existsSync(f)) return text("No changes have been made through this connector on this computer.");
+      const lines = readFileSync(f, "utf8").trim().split("\n").slice(-(count ?? 20));
+      const out = lines.map((l) => {
+        try {
+          const x = JSON.parse(l);
+          return `${x.at}: ${x.summary} — ${x.status}${x.sandbox ? " (sandbox)" : ""}`;
+        } catch {
+          return "";
+        }
+      });
+      return text(out.filter(Boolean).join("\n"));
+    },
+  );
+
+  // ---------------------------------------------------------------- learning
+  server.registerTool(
+    "populi_remember",
+    {
+      title: "Remember something about Populi",
+      description:
+        "Saves a short note for next time. kind: 'quirk' (how the Populi API behaves, e.g. a parameter format that worked), 'glossary' (the school's own name for something and its Populi id, e.g. topic 'Fall 2027 term', note 'academic_term_id 812'), or 'preference' (how this person likes things done; kept on this computer only). topic is a route id or short term. Quirks and glossary are shared with colleagues when a shared folder is set. Never include student personal data.",
+      inputSchema: z.object({
+        kind: z.enum(["quirk", "glossary", "preference"]),
+        topic: z.string().min(1).max(120),
+        note: z.string().min(3).max(600),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ kind, topic, note }) => {
+      const n = knowledge.add(kind as NoteKind, topic, note, "claude");
+      return text(`Saved (${n.kind}, id ${n.id}): ${n.topic}: ${n.text}`);
+    },
+  );
+
+  server.registerTool(
+    "populi_recall",
+    {
+      title: "Recall what's been learned",
+      description: "Looks up saved notes (API quirks, the school's glossary, this person's preferences) matching some words or a route id. Use it when a term is unfamiliar, before a tricky call, or when the person refers to 'the usual' way.",
+      inputSchema: z.object({ query: z.string().min(1) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ query }) => {
+      const notes = knowledge.recall(query, [query], 25);
+      if (!notes.length) return text("Nothing saved about that yet.");
+      return text(notes.map((n) => `[${n.id}] ${n.kind} · ${n.topic}: ${n.text}`).join("\n"));
+    },
+  );
+
+  server.registerTool(
+    "populi_forget",
+    {
+      title: "Forget a saved note",
+      description: "Removes a saved note by its id (from populi_recall), e.g. when it turned out wrong or the person asks.",
+      inputSchema: z.object({ id: z.string() }),
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ id }) => (knowledge.forget(id) ? text("Forgotten.") : fail("No note with that id.")),
+  );
+
+  return { server, settings: () => settings, knowledge, desk };
+}

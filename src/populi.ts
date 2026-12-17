@@ -1,0 +1,217 @@
+// Populi API v2 client: https://populi.co/api/
+//
+// - Every call goes to <site>/api2/<route> with "Authorization: Bearer <key>".
+// - Parameters travel as JSON. Populi takes them in the body even for GET,
+//   which fetch() cannot send, so GET parameters use the documented
+//   alternative: ?parameters=<json>.
+// - Calls are spaced to stay under the per-key limit (50 a minute in the
+//   daytime, Pacific). After HTTP 429 the client waits just over a minute,
+//   as Populi asks, and tries again (reads only; see below).
+// - A write that fails without a clear answer (timeout, connection lost,
+//   5xx) is never retried: it may have gone through. The caller is told to
+//   check Populi first.
+
+export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
+
+export class PopuliError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly type: string | undefined,
+    /** The request may or may not have taken effect. */
+    readonly uncertain = false,
+  ) {
+    super(message);
+  }
+}
+
+export interface CallResult {
+  status: number;
+  /** Parsed JSON body, when the response was JSON. */
+  json?: any;
+  /** A file response (PDF, CSV, XLS...). */
+  file?: { bytes: Uint8Array; contentType: string; filename?: string };
+}
+
+/** Turns "myschool", "myschool.populiweb.com" or a pasted address into "https://host". */
+export function normalizeSite(input: string): string {
+  let s = (input ?? "").trim();
+  if (!s) return "";
+  if (!/^https?:\/\//i.test(s)) s = s.includes(".") ? `https://${s}` : `https://${s}.populiweb.com`;
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    throw new Error(`"${input}" doesn't look like a web address.`);
+  }
+  if (u.protocol !== "https:") u.protocol = "https:";
+  return `https://${u.host.toLowerCase()}`;
+}
+
+/** Only Populi hosts are accepted, so a key is never sent anywhere else. */
+export function isPopuliHost(site: string): boolean {
+  try {
+    const h = new URL(site).hostname;
+    return /(^|\.)populiweb\.com$/.test(h) || /(^|\.)populi\.co$/.test(h);
+  } catch {
+    return false;
+  }
+}
+
+export interface ClientOptions {
+  site: string;
+  key: string;
+  /** Spacing between calls in ms (Populi: 50/min daytime). */
+  interval?: number;
+  /** Wait after 429 in ms. */
+  rateWait?: number;
+  timeout?: number;
+  fetch?: typeof fetch;
+}
+
+export class PopuliClient {
+  readonly site: string;
+  private key: string;
+  private interval: number;
+  private rateWait: number;
+  private timeout: number;
+  private fetchImpl: typeof fetch;
+  private next = 0;
+
+  constructor(o: ClientOptions) {
+    this.site = normalizeSite(o.site);
+    if (!isPopuliHost(this.site)) throw new Error(`${this.site} is not a Populi address (…populiweb.com or …populi.co).`);
+    this.key = o.key.trim();
+    this.interval = o.interval ?? 1300;
+    this.rateWait = o.rateWait ?? 65_000;
+    this.timeout = o.timeout ?? 60_000;
+    this.fetchImpl = o.fetch ?? fetch;
+  }
+
+  get isSandboxKey() {
+    return this.key.startsWith("sk_sandbox_");
+  }
+
+  private async pace() {
+    const now = Date.now();
+    const at = Math.max(now, this.next);
+    this.next = at + this.interval;
+    if (at > now) await new Promise((r) => setTimeout(r, at - now));
+  }
+
+  /**
+   * Calls one route. path is the part after /api2, e.g. "/people/12".
+   * write=true disables retry after 429 only when Populi has not processed
+   * the call (429 means it did not), so retrying a 429 is safe for writes too.
+   */
+  async call(method: string, path: string, params?: Record<string, Json>, write = false): Promise<CallResult> {
+    if (!this.key) throw new PopuliError("No Populi API key is set yet. Open the Populi setup.", 0, "no_key");
+    const m = method.toUpperCase();
+    let url = `${this.site}/api2${path.startsWith("/") ? path : "/" + path}`;
+    let body: string | undefined;
+    const hasParams = params && Object.keys(params).length > 0;
+    if (hasParams) {
+      if (m === "GET") url += `?parameters=${encodeURIComponent(JSON.stringify(params))}`;
+      else body = JSON.stringify(params);
+    }
+    for (let attempt = 0; ; attempt++) {
+      await this.pace();
+      let res: Response;
+      try {
+        res = await this.fetchImpl(url, {
+          method: m,
+          headers: {
+            Authorization: `Bearer ${this.key}`,
+            Accept: "application/json",
+            ...(body ? { "Content-Type": "application/json" } : {}),
+          },
+          body,
+          redirect: "follow",
+          signal: AbortSignal.timeout(this.timeout),
+        });
+      } catch (e: any) {
+        throw new PopuliError(
+          write
+            ? `No clear answer from Populi (${e?.message ?? e}). The change may or may not have been made: check Populi before trying again.`
+            : `Couldn't reach Populi (${e?.message ?? e}).`,
+          0,
+          "network",
+          write,
+        );
+      }
+      if (res.status === 429 && attempt < 3) {
+        await new Promise((r) => setTimeout(r, this.rateWait));
+        this.next = 0;
+        continue;
+      }
+      const ct = res.headers.get("content-type") ?? "";
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      if (res.status >= 500)
+        throw new PopuliError(
+          write
+            ? `Populi had a server error (HTTP ${res.status}). The change may or may not have been made: check Populi before trying again.`
+            : `Populi had a server error (HTTP ${res.status}). Try again in a minute.`,
+          res.status,
+          "server_error",
+          write,
+        );
+      if (ct.includes("json") || (bytes[0] === 0x7b && res.status >= 400)) {
+        let json: any;
+        try {
+          json = JSON.parse(new TextDecoder().decode(bytes));
+        } catch {
+          throw new PopuliError(`Populi sent an unreadable answer (HTTP ${res.status}).`, res.status, "unreadable", write);
+        }
+        if (res.status >= 400 || json?.object === "error") throw toError(res.status, json);
+        return { status: res.status, json };
+      }
+      if (res.status >= 400) throw new PopuliError(`Populi refused the request (HTTP ${res.status}).`, res.status, undefined);
+      const cd = res.headers.get("content-disposition") ?? "";
+      const filename = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1];
+      return { status: res.status, file: { bytes, contentType: ct || "application/octet-stream", filename } };
+    }
+  }
+}
+
+function toError(status: number, j: any): PopuliError {
+  const msg: string = j?.message || `HTTP ${status}`;
+  const type: string | undefined = j?.type;
+  const code = j?.code ?? status;
+  switch (code) {
+    case 401:
+      return new PopuliError(`Populi didn't accept the API key (${msg}). It may have been revoked or mistyped: open the Populi setup.`, 401, type);
+    case 403:
+      return new PopuliError(
+        `This API key isn't allowed to do that (${msg}). Its Populi roles don't cover this; ask your Populi admin if you need it.`,
+        403,
+        type,
+      );
+    case 404:
+      return new PopuliError(`Not found in Populi (${msg}).`, 404, type);
+    case 429:
+      return new PopuliError(`Populi is busy (too many requests). Wait a minute and try again.`, 429, type);
+  }
+  return new PopuliError(`Populi: ${msg}`, code, type);
+}
+
+/** Fills "(person)"-style placeholders of a documented path. */
+export function fillPath(path: string, values: Record<string, string | number>): string {
+  const missing: string[] = [];
+  const single = placeholders(path).length === 1;
+  const out = path.replace(/\(([a-z_]+)\)/gi, (_, name: string) => {
+    const v = values[name] ?? values[`${name}_id`] ?? (single ? values.id : undefined);
+    if (v === undefined || v === null || String(v).trim() === "") {
+      missing.push(name);
+      return `(${name})`;
+    }
+    const s = String(v).trim();
+    if (!/^[A-Za-z0-9_-]+$/.test(s)) throw new Error(`"${s}" isn't a valid ${name} id.`);
+    return encodeURIComponent(s);
+  });
+  if (missing.length) throw new Error(`Missing ${missing.map((m) => `${m} id`).join(", ")} for ${path}.`);
+  return out.replace(/\/+$/, "");
+}
+
+export function placeholders(path: string): string[] {
+  return [...path.matchAll(/\(([a-z_]+)\)/gi)].map((m) => m[1]);
+}
