@@ -12,7 +12,18 @@ const css = `
 .toggle:first-of-type{border-top:0}
 .toggle input{margin-top:3px;width:16px;height:16px;accent-color:var(--fg)}
 .toggle b{font-weight:600}
-.toggle.locked{opacity:.6}
+.toggle.locked{opacity:.65}
+.perm-summary{display:grid;gap:6px;margin:8px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13px}
+.perm-summary div{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.perm-summary b{font-weight:600}
+.risk{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.risk.low{background:color-mix(in srgb,#2e7d32 16%,transparent);color:#2e7d32}
+.risk.medium{background:color-mix(in srgb,#b26a00 16%,transparent);color:#b26a00}
+.risk.high{background:color-mix(in srgb,#c62828 16%,transparent);color:#c62828}
+.state{font-size:12px;margin-top:3px}
+.state.on{color:var(--fg)}
+.ex{margin:4px 0 0;padding-left:16px;font-size:12px}
+.ex li{margin:1px 0}
 `;
 
 let app: ReturnType<typeof connect>;
@@ -129,10 +140,45 @@ function render() {
       }, "Test connection")
     : null;
 
+  const RISK: Record<string, string> = { low: "Low risk", medium: "Medium risk", high: "High risk" };
   const toggles = s.categories.map((c: any) => {
-    const box = h("input", { type: "checkbox", checked: c.on, disabled: c.locked || busy, onchange: (e: any) => save({ edits: { [c.id]: e.target.checked } }, `${c.label}: ${e.target.checked ? "on" : "off"}.`) });
-    return h("label", { class: "toggle" + (c.locked ? " locked" : ""), style: "font-weight:400;margin:0" }, box, h("span", {}, h("b", {}, c.label), h("br"), h("span", { class: "small muted" }, c.hint)));
+    const box = h("input", {
+      type: "checkbox",
+      checked: c.on,
+      disabled: c.locked || busy,
+      "aria-label": c.label,
+      onchange: (e: any) =>
+        save({ edits: { [c.id]: e.target.checked } }, e.target.checked ? `${c.label} is on: Claude may now suggest these changes. Each one still needs your Apply.` : `${c.label} is off: Claude will tell you it can't change these.`),
+    });
+    const state = c.locked
+      ? "Never from Claude. Do these in Populi itself."
+      : c.on
+        ? "On: Claude may suggest these. Nothing changes until you press Apply."
+        : "Off: Claude can look these up but won't suggest changing them.";
+    return h(
+      "label",
+      { class: "toggle" + (c.locked ? " locked" : ""), style: "font-weight:400;margin:0" },
+      box,
+      h(
+        "span",
+        {},
+        h("b", {}, c.label),
+        h("span", { class: `risk ${c.risk}` }, c.locked ? "Not allowed" : RISK[c.risk] ?? ""),
+        h("br"),
+        h("span", { class: "small muted" }, c.hint),
+        c.examples?.length ? h("ul", { class: "ex muted" }, ...c.examples.map((x: string) => h("li", {}, `\u201c${x}\u201d`))) : null,
+        h("div", { class: "state" + (c.on ? " on" : " muted") }, state),
+      ),
+    );
   });
+  const onNames = s.categories.filter((c: any) => c.on).map((c: any) => c.label);
+  const permSummary = h(
+    "div",
+    { class: "perm-summary", role: "note" },
+    h("div", {}, h("b", {}, "Always"), h("span", {}, "Look up anything your key\u2019s Populi roles can see. Nothing changes.")),
+    h("div", {}, h("b", {}, "With your OK"), h("span", {}, onNames.length ? `Suggest changes in: ${onNames.join(", ")}${s.allowDeletes ? " (including deletes)" : ""}. Each shows you a card; nothing happens until you press Apply.` : "Nothing: Claude can only look things up.")),
+    h("div", {}, h("b", {}, "Never"), h("span", {}, "User accounts, roles and backups, or anything your key\u2019s Populi roles don\u2019t allow.")),
+  );
   const delBox = h("input", { type: "checkbox", checked: s.allowDeletes, disabled: busy, onchange: (e: any) => save({ allowDeletes: e.target.checked }, e.target.checked ? "Deleting is allowed (each delete still needs your approval)." : "Deleting is off.") });
 
   const folderIn = h("input", { type: "text", placeholder: "e.g. C:\\Users\\you\\OneDrive - School\\Populi Claude notes", value: draft.folder ?? s.sharedDir ?? "", spellcheck: "false", oninput: (e: any) => (draft.folder = e.target.value) });
@@ -205,7 +251,7 @@ function render() {
       h(
         "div",
         { class: "card" },
-        h("div", { class: "step", style: "margin-top:0" }, h("div", { class: "num" }, "3"), h("div", {}, h("h2", {}, "What Claude may suggest changing"), h("p", { class: "small muted" }, "Looking things up is always allowed. You approve every change, and your key's Populi roles still apply."), ...toggles, h("label", { class: "toggle", style: "font-weight:400;margin:0" }, delBox, h("span", {}, h("b", {}, "Deleting and removing records"), h("br"), h("span", { class: "small muted" }, "Off by default. Removing a tag is allowed with notes and tags."))))),
+        h("div", { class: "step", style: "margin-top:0" }, h("div", { class: "num" }, "3"), h("div", {}, h("h2", {}, "What Claude may suggest changing"), h("p", { class: "small muted" }, "Two locks apply to every change: what you allow here, and what your key\u2019s Populi roles allow. Both must say yes, and you still approve each change."), permSummary, ...toggles, h("label", { class: "toggle", style: "font-weight:400;margin:0" }, delBox, h("span", {}, h("b", {}, "Deleting and removing records"), h("span", { class: "risk high" }, "High risk"), h("br"), h("span", { class: "small muted" }, "Applies to every kind switched on above: lets Claude suggest removing things (a phone number, an enrollment, a charge). Deleted records may not come back."), h("div", { class: "state" + (s.allowDeletes ? " on" : " muted") }, s.allowDeletes ? "On: removals can be suggested, each with a red Yes, remove it button." : "Off: Claude won't suggest removing anything, except taking a tag off someone."))))),
       ),
 
       h(

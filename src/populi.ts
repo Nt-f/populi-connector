@@ -247,7 +247,7 @@ function toError(status: number, j: any): PopuliError {
       return new PopuliError(`Populi didn't accept the API key (${msg}). It may have been revoked or mistyped: open the Populi setup.`, 401, type);
     case 403:
       return new PopuliError(
-        `This API key isn't allowed to do that (${msg}). Its Populi roles don't cover this; ask your Populi admin if you need it.`,
+        `Blocked by your Populi roles: your API key isn't allowed to do this (${msg}). The connector settings can't change that; ask your Populi admin to add a role to your key if you need it.`,
         403,
         type,
       );

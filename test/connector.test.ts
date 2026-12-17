@@ -236,7 +236,7 @@ test("edits outside the allowlist, deletes and locked areas are refused before a
   assert.ok(del.isError);
   const users = await t.call("populi_propose_edit", { route: "users.hard_delete_user", ids: { user: 1 }, summary: "Hard delete user 1" });
   assert.ok(users.isError);
-  assert.match(t.textOf(users), /can't be made from Claude/);
+  assert.match(t.textOf(users), /Not allowed from Claude/);
   const untag = await t.call("populi_propose_edit", { route: "tags.remove_person", ids: { person: 12 }, params: { name: "Old" }, summary: "Remove the tag Old from Jordan" });
   assert.ok(!untag.isError, "removing a tag is part of notes & tags");
   assert.equal(t.calls.filter((c) => c.method !== "GET").length, 0);

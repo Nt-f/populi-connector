@@ -65,12 +65,12 @@ const TTL = 30 * 60_000;
 export function blockedReason(route: Route, s: Settings): string | null {
   if (route.kind !== "edit") return null;
   const cat = categoryOf(route.model);
-  if (cat.locked) return `"${cat.label}" changes can't be made from Claude. Do them in Populi itself.`;
+  if (cat.locked) return `Not allowed from Claude: "${cat.label}" changes are never made through this connector. Do them in Populi itself.`;
   if (!s.edits[cat.id])
-    return `"${cat.label}" edits are switched off in this connector's setup. The person can switch them on in the Populi setup panel (ask Claude to "open Populi setup") if their role allows it.`;
+    return `Blocked by your connector settings: "${cat.label}" changes are switched off. You can switch them on in the Populi setup panel (say "open Populi setup"). Your Populi roles must also allow it.`;
   const tagUntag = route.model === "tags" && /remove/.test(route.path);
   if (isDelete(route) && !tagUntag && !s.allowDeletes)
-    return `Deleting or removing records is switched off in this connector's setup. It can be switched on in the Populi setup panel.`;
+    return `Blocked by your connector settings: deleting and removing records is switched off. You can switch it on in the Populi setup panel (say "open Populi setup").`;
   return null;
 }
 

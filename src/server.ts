@@ -19,7 +19,7 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
 // The version is part of the address: hosts may cache a panel by its address,
@@ -142,7 +142,7 @@ export async function createServer(deps: Deps = {}) {
       keyStorage: envKey ? "environment" : settings.keyStorage ?? null,
       sandbox: settings.sandbox ?? null,
       userName: settings.userName,
-      categories: EDIT_CATEGORIES.map((c) => ({ id: c.id, label: c.label, hint: c.hint, on: !c.locked && !!settings.edits[c.id], locked: !!c.locked })),
+      categories: EDIT_CATEGORIES.map((c) => ({ id: c.id, label: c.label, hint: c.hint, examples: c.examples, risk: c.risk, on: !c.locked && !!settings.edits[c.id], locked: !!c.locked })),
       allowDeletes: settings.allowDeletes,
       sharedDir: settings.sharedDir,
       sharedDirOk: settings.sharedDir ? existsSync(settings.sharedDir) : null,
