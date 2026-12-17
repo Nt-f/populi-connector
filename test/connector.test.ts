@@ -420,3 +420,14 @@ test("pasted keys: spaces, line breaks and invisible characters are removed", as
   assert.ok(!r.isError, t.textOf(r));
   assert.equal(r.structuredContent.test.ok, true);
 });
+
+test("in an app that can't show panels, Claude can't use the panel's controls", async () => {
+  const t = await connected({ ui: false });
+  for (const [name, args] of [["setup_save", { allowDeletes: true }], ["setup_remove_key", {}], ["edit_apply", { id: "x", token: "y" }], ["edit_status", { id: "x" }]] as const) {
+    const r = await t.call(name, args);
+    assert.ok(r.isError, name);
+    assert.match(t.textOf(r), /only works from the Populi setup panel/);
+  }
+  const s = await t.call("populi_setup");
+  assert.equal(s.structuredContent.allowDeletes, false);
+});

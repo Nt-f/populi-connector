@@ -19,11 +19,13 @@ import { dataDir, loadSettings, saveSettings, type Settings } from "./settings.t
 import SETUP_HTML from "../build/ui/setup.html";
 import EDIT_HTML from "../build/ui/edit.html";
 
-export const VERSION = "0.2.4";
+export const VERSION = "0.2.5";
 const RELEASES_URL = "https://github.com/Nt-f/populi-connector/releases/latest";
 const LATEST_API = "https://api.github.com/repos/Nt-f/populi-connector/releases/latest";
-const SETUP_URI = "ui://populi/setup.html";
-const EDIT_URI = "ui://populi/edit.html";
+// The version is part of the address: hosts may cache a panel by its address,
+// and an old cached panel after an update is confusing at best.
+const SETUP_URI = `ui://populi/setup-${VERSION}.html`;
+const EDIT_URI = `ui://populi/edit-${VERSION}.html`;
 /** Largest JSON text handed back to Claude from one read. */
 const MAX_TEXT = 90_000;
 
@@ -95,7 +97,7 @@ export async function createServer(deps: Deps = {}) {
 
   // ---------------------------------------------------------------- UI resources
   registerAppResource(server, "Populi setup", SETUP_URI, { description: "Set up the Populi connector." }, async () => ({
-    contents: [{ uri: SETUP_URI, mimeType: RESOURCE_MIME_TYPE, text: SETUP_HTML }],
+    contents: [{ uri: SETUP_URI, mimeType: RESOURCE_MIME_TYPE, text: SETUP_HTML, _meta: { ui: { permissions: { clipboardWrite: {} } } } }],
   }));
   registerAppResource(server, "Populi change approval", EDIT_URI, { description: "Approve or cancel a proposed Populi change." }, async () => ({
     contents: [{ uri: EDIT_URI, mimeType: RESOURCE_MIME_TYPE, text: EDIT_HTML }],
@@ -161,6 +163,8 @@ export async function createServer(deps: Deps = {}) {
     try {
       const c = await getClient();
       const r = await c.call("GET", "/timezone");
+      if (!r.json || typeof r.json !== "object" || r.json.object === "error")
+        return { ok: false, message: `${c.site.replace("https://", "")} answered, but not like Populi's API does. Check the address: it's the one you use to sign in to Populi, like yourschool.populiweb.com.` };
       // Not every response carries "sandbox" (/timezone doesn't), but keys
       // only work in their own environment: a working sk_sandbox_ key means
       // the sandbox, a working live key means live.
@@ -223,7 +227,8 @@ export async function createServer(deps: Deps = {}) {
       why = `Populi says this key's length or format isn't right, so it was probably cut off or changed when it was copied or sent. It has ${body.length} characters after "${key.startsWith("sk_sandbox_") ? "sk_sandbox_" : "sk_"}"; Populi keys normally have 86, letters and numbers only. Copy it again from the original message (or ask your admin to send it as a file or in a password manager), paste it, and press Save and test.`;
     } else
       why = `Populi didn't accept this key for ${host}. Check that it was copied in full (it's long, and starts with sk_), that it was made on this same site, and that it hasn't been deleted or disabled in Populi (Account & Settings → API → Keys).`;
-    return { ok: false, message: `${why} (Populi said: ${e.message.replace(/^Populi didn't accept the API key \((.*)\)\..*$/s, "$1")})` };
+    const facts = key ? ` [Details for support: key is ${key.length} characters, starts with ${key.startsWith("sk_sandbox_") ? "sk_sandbox_" : "sk_"}, saved in ${settings.keyStorage ?? "?"}; connector ${VERSION}.]` : "";
+    return { ok: false, message: `${why}${facts} (Populi said: ${e.message.replace(/^Populi didn't accept the API key \((.*)\)\..*$/s, "$1")})` };
   }
 
   function statusLine(s: Awaited<ReturnType<typeof state>>) {
@@ -242,7 +247,7 @@ export async function createServer(deps: Deps = {}) {
         "Opens the Populi setup panel, where the person enters their school's Populi address and their own API key, tests the connection, and chooses which kinds of edits Claude may propose. Use it when Populi isn't set up, the key stopped working, or the person wants to change what's allowed. Returns the current setup status.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, openWorldHint: false },
-      _meta: { ui: { resourceUri: SETUP_URI, entrypoints: [{ type: "global" }] } },
+      _meta: { ui: { resourceUri: SETUP_URI, entrypoints: [{ type: "global" }] }, "openai/ui": { entrypoints: [{ type: "global" }] } } as any,
     },
     async () => {
       const s = await state();
@@ -255,6 +260,14 @@ export async function createServer(deps: Deps = {}) {
   // "app-only": Claude Desktop shows them to the panel and never to Claude.
   // (A one-time code used to sit on top of this; Claude Desktop didn't pass
   // it through reliably, so every save failed.)
+  // Panel-only tools refuse to run for an app that has said it can't show
+  // panels: there, only Claude could be calling them. (If the app said
+  // nothing either way, they run, so a working panel is never locked out.)
+  const notFromPanel = () => {
+    const caps = server.server.getClientCapabilities();
+    return caps && !getUiCapability(caps) ? fail("This only works from the Populi setup panel or approval card, which this app can't show.") : null;
+  };
+
   const appOnly = (uri: string) => ({ ui: { resourceUri: uri, visibility: ["app"] as ("app" | "model")[] } });
 
   registerAppTool(
@@ -262,6 +275,7 @@ export async function createServer(deps: Deps = {}) {
     "setup_state",
     { description: "Setup panel: current state.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
     async () => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       const s = await state();
       return text(statusLine(s), { structuredContent: s });
     },
@@ -284,6 +298,7 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(SETUP_URI),
     },
     async (a) => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       try {
         // 1. Check everything first; change nothing until all of it is valid.
         let site = settings.site;
@@ -344,6 +359,7 @@ export async function createServer(deps: Deps = {}) {
     "setup_test",
     { description: "Setup panel: test the connection.", inputSchema: z.object({}), _meta: appOnly(SETUP_URI) },
     async () => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       client = null;
       const t = await test();
       return text(t.message, { structuredContent: { ...(await state()), test: t } });
@@ -355,6 +371,7 @@ export async function createServer(deps: Deps = {}) {
     "setup_remove_key",
     { description: "Setup panel: remove the saved key.", inputSchema: z.object({ token: z.string().optional() }), _meta: appOnly(SETUP_URI) },
     async () => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       if (settings.site) await keys.remove(settings.site);
       settings.keyStorage = undefined;
       settings.sandbox = undefined;
@@ -700,6 +717,7 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(EDIT_URI),
     },
     async ({ id, token }) => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       let e: PendingEdit;
       try {
         e = desk.claim(id, token);
@@ -720,6 +738,7 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(EDIT_URI),
     },
     async ({ id, token }) => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       try {
         const e = desk.cancel(id, token);
         return text("Cancelled. Nothing was changed.", { structuredContent: cardData(e) });
@@ -738,6 +757,7 @@ export async function createServer(deps: Deps = {}) {
       _meta: appOnly(EDIT_URI),
     },
     async ({ id }) => {
+      { const refused = notFromPanel(); if (refused) return refused; }
       const e = desk.get(id);
       if (!e) return fail("This change is no longer available.");
       // Only the card can call this (app-only), so it can carry the approval
